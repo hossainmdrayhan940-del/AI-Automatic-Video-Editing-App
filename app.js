@@ -30,16 +30,72 @@ function formatDuration(seconds) {
 function renderClips() {
   clipList.innerHTML = "";
   if (mediaItems.length === 0) {
-    clipList.innerHTML = `<div class="clip-item">কোনো ভিডিও বা ছবি যোগ করা হয়নি।</div>`;
+    const empty = document.createElement("div");
+    empty.className = "clip-item";
+    empty.innerHTML = `<span class="clip-text">কোনো ভিডিও বা ছবি যোগ করা হয়নি।</span>`;
+    clipList.appendChild(empty);
     return;
   }
+
   mediaItems.forEach((item, index) => {
     const div = document.createElement("div");
     div.className = "clip-item";
+
     const label = item.type === "image" ? "ছবি (Zoom)" : `ভিডিও (${formatDuration(item.duration)})`;
-    div.textContent = `${index + 1}. ${item.name} — ${label}`;
+    const span = document.createElement("span");
+    span.className = "clip-text";
+    span.textContent = `${index + 1}. ${item.name} — ${label}`;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "item-remove-btn";
+    btn.title = "এই ফাইলটি বাতিল করুন";
+    btn.setAttribute("aria-label", `${item.name} বাতিল করুন`);
+    btn.textContent = "×";
+    btn.addEventListener("click", () => {
+      mediaItems.splice(index, 1);
+      if (mediaItems.length === 0) videoInput.value = "";
+      renderClips();
+      statusText.textContent = mediaItems.length
+        ? `স্ট্যাটাস: ${mediaItems.length}টি ফাইল বাকি আছে।`
+        : "স্ট্যাটাস: সব ভিডিও/ছবি বাতিল করা হয়েছে।";
+    });
+
+    div.appendChild(span);
+    div.appendChild(btn);
     clipList.appendChild(div);
   });
+}
+
+function renderAudio() {
+  audioName.innerHTML = "";
+  const div = document.createElement("div");
+  div.className = "clip-item";
+
+  const span = document.createElement("span");
+  span.className = "clip-text";
+  span.textContent = audioFile
+    ? `অডিও যুক্ত হয়েছে: ${audioFile.name}`
+    : "কোনো অডিও সিলেক্ট করা হয়নি (সাউন্ড ছাড়া রেন্ডার হবে)।";
+  div.appendChild(span);
+
+  if (audioFile) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "item-remove-btn";
+    btn.title = "অডিও বাতিল করুন";
+    btn.setAttribute("aria-label", "অডিও বাতিল করুন");
+    btn.textContent = "×";
+    btn.addEventListener("click", () => {
+      audioFile = null;
+      audioInput.value = "";
+      renderAudio();
+      statusText.textContent = "স্ট্যাটাস: অডিও বাতিল করা হয়েছে।";
+    });
+    div.appendChild(btn);
+  }
+
+  audioName.appendChild(div);
 }
 
 function buildHooks(topic) {
@@ -68,15 +124,14 @@ clearMediaBtn.addEventListener("click", () => {
 audioInput.addEventListener("change", (event) => {
   const file = (event.target.files && event.target.files[0]) || null;
   audioFile = file;
-  audioName.textContent = file
-    ? `অডিও যুক্ত হয়েছে: ${file.name}`
-    : "কোনো অডিও সিলেক্ট করা হয়নি (সাউন্ড ছাড়া রেন্ডার হবে)।";
+  renderAudio();
+  if (file) statusText.textContent = "স্ট্যাটাস: অডিও লোড হয়েছে।";
 });
 
 clearAudioBtn.addEventListener("click", () => {
   audioFile = null;
   audioInput.value = "";
-  audioName.textContent = "কোনো অডিও সিলেক্ট করা হয়নি (সাউন্ড ছাড়া রেন্ডার হবে)।";
+  renderAudio();
   statusText.textContent = "স্ট্যাটাস: অডিও বাতিল করা হয়েছে।";
 });
 
@@ -470,3 +525,4 @@ if (savedRaw) {
   } catch (e) { console.error(e); }
 }
 renderClips();
+renderAudio();
