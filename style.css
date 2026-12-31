@@ -52,3 +52,7 @@ body{margin:0;background:radial-gradient(ellipse at 50% -20%,#27234b 0,transpare
 .notice{font-size:12px;text-align:center;color:#9ba6bb;margin:14px 0 0;line-height:1.6}
 footer{text-align:center;color:#69758c;font-size:11px;padding:22px 0 0}footer span{color:var(--accent2);padding:0 5px}
 @media(max-width:560px){.app-shell{padding:0 13px 20px}.topbar{height:64px}.local-pill{font-size:10px;padding:6px 8px}.hero{padding:34px 4px 25px}.hero p{font-size:13px}.workspace{border-radius:17px;padding:16px 13px}.section-heading h2{font-size:16px}.settings-grid{grid-template-columns:1fr}.full{grid-column:auto}.preview-frame{height:220px}.preview-meta{font-size:10px}.clip-item{grid-template-columns:45px minmax(0,1fr) auto;gap:8px}.clip-thumb{width:45px;height:40px}}
+/* Cutline Preview Fix */
+.preview-empty[hidden] {
+  display: none !important;
+}
