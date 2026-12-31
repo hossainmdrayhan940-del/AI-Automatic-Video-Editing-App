@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Video Editing App (Cutline)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <h1>AI Video Editing App</h1>
+      <p class="subtitle">Cutline MVP — Upload & Preview (Export & AI pending)</p>
+    </header>
+
+    <section class="card">
+      <label for="videoInput" class="label">ভিডিও ক্লিপ যুক্ত করুন</label>
+      <input id="videoInput" type="file" accept="video/*" multiple />
+      <div id="clipList" class="clip-list"></div>
+    </section>
+
+    <section class="card">
+      <label for="styleSelect" class="label">স্টাইল</label>
+      <select id="styleSelect">
+        <option value="vlog">Vlog</option>
+        <option value="reel">Reel</option>
+        <option value="cinematic">Cinematic</option>
+      </select>
+
+      <label for="ratioSelect" class="label">আউটপুট রেশিও</label>
+      <select id="ratioSelect">
+        <option value="16:9">YouTube / Facebook (16:9)</option>
+        <option value="9:16">TikTok / Facebook Reels (9:16)</option>
+      </select>
+
+      <div class="actions">
+        <button id="saveDraftBtn" type="button">Save Edit</button>
+        <button id="exportBtn" type="button" disabled>Export (Next Step)</button>
+      </div>
+      <p id="statusText" class="status">স্ট্যাটাস: প্রাথমিক ড্রাফট প্রস্তুত।</p>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
