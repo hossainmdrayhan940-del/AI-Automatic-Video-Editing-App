@@ -10,13 +10,29 @@
   <main class="app">
     <header class="app-header">
       <h1>AI Video Editing App</h1>
-      <p class="subtitle">Cutline MVP — Upload & Preview (Export & AI pending)</p>
+      <p class="subtitle">Cutline MVP — Upload, Music & Draft (Export & AI next)</p>
     </header>
 
     <section class="card">
       <label for="videoInput" class="label">ভিডিও ক্লিপ যুক্ত করুন</label>
       <input id="videoInput" type="file" accept="video/*" multiple />
       <div id="clipList" class="clip-list"></div>
+    </section>
+
+    <section class="card">
+      <label for="musicPreset" class="label">ব্যাকগ্রাউন্ড মিউজিক (ফ্রি প্রিসেট)</label>
+      <select id="musicPreset">
+        <option value="none">কোনো মিউজিক নয়</option>
+        <option value="upbeat">Upbeat Vlog (Placeholder)</option>
+        <option value="lofi">Chill Lo-Fi (Placeholder)</option>
+        <option value="epic">Cinematic Rise (Placeholder)</option>
+      </select>
+
+      <label for="musicInput" class="label">অথবা নিজের অডিও/মিউজিক ফাইল যুক্ত করুন</label>
+      <input id="musicInput" type="file" accept="audio/*" />
+
+      <label for="musicVolume" class="label">মিউজিক ভলিউম: <span id="volumeValue">35%</span></label>
+      <input id="musicVolume" type="range" min="0" max="100" value="35" />
     </section>
 
     <section class="card">
