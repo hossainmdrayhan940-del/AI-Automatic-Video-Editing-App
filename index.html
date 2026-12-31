@@ -14,13 +14,19 @@
     </header>
 
     <section class="card">
-      <label for="videoInput" class="label">ভিডিও বা ছবি যুক্ত করুন</label>
+      <div class="field-head">
+        <label for="videoInput" class="label">ভিডিও বা ছবি যুক্ত করুন</label>
+        <button id="clearMediaBtn" type="button" class="icon-btn" title="ভিডিও/ছবি বাতিল করুন" aria-label="ভিডিও বা ছবি বাতিল করুন">×</button>
+      </div>
       <input id="videoInput" type="file" accept="video/*,image/*" multiple />
       <div id="clipList" class="clip-list"></div>
     </section>
 
     <section class="card">
-      <label for="audioInput" class="label">অডিও / মিউজিক ফাইল (ঐচ্ছিক)</label>
+      <div class="field-head">
+        <label for="audioInput" class="label">অডিও / মিউজিক ফাইল (ঐচ্ছিক)</label>
+        <button id="clearAudioBtn" type="button" class="icon-btn" title="অডিও বাতিল করুন" aria-label="অডিও বাতিল করুন">×</button>
+      </div>
       <input id="audioInput" type="file" accept="audio/*" />
       <div id="audioName" class="clip-item">কোনো অডিও সিলেক্ট করা হয়নি (সাউন্ড ছাড়া রেন্ডার হবে)।</div>
     </section>
