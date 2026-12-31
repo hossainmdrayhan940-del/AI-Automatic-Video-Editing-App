@@ -37,7 +37,7 @@ function renderClips() {
 }
 
 function buildHooks(topic) {
-  const t = (topic || "এই অফারটি").trim();
+  const t = (topic || "এই ভিডিওটি").trim();
   return [
     `মাত্র ৩ সেকেন্ডে দেখুন: ${t} কেন সেরা!`,
     `বাজেট কম? ${t} দিয়েই পান প্রো-লেভেল রেজাল্ট`,
@@ -49,7 +49,7 @@ generateHookBtn.addEventListener("click", () => {
   const hooks = buildHooks(topicInput.value);
   captionInput.value = hooks[hookIndex % hooks.length];
   hookIndex += 1;
-  statusText.textContent = "স্ট্যাটাস: নতুন হুক তৈরি হয়েছে (আবার চাপলে অন্য হুক আসবে)।";
+  statusText.textContent = "স্ট্যাটাস: নতুন হুক তৈরি হয়েছে।";
 });
 
 videoInput.addEventListener("change", async (event) => {
@@ -96,36 +96,67 @@ function getFilterByStyle(style) {
 }
 
 function getTypedCaption(fullText, elapsedSec) {
-  if (!fullText) return "";
-  const chars = Array.from(fullText);
-  const typingSpeedPerSec = 14; // প্রতি সেকেন্ডে আনুমানিক ১৪টি অক্ষর
-  const visibleCount = Math.min(chars.length, Math.max(1, Math.floor(elapsedSec * typingSpeedPerSec)));
-  const typed = chars.slice(0, visibleCount).join("");
-  const showCursor = visibleCount < chars.length && Math.floor(elapsedSec * 4) % 2 === 0;
-  return showCursor ? `${typed}|` : typed;
+  const chars = Array.from(fullText || "");
+  if (!chars.length) return "";
+  const speed = 12;
+  const count = Math.min(chars.length, Math.max(1, Math.floor(elapsedSec * speed)));
+  const typed = chars.slice(0, count).join("");
+  const cursor = count < chars.length && Math.floor(elapsedSec * 4) % 2 === 0 ? "|" : "";
+  return typed + cursor;
+}
+
+function wrapText(ctx, text, maxWidth) {
+  const words = text.split(" ");
+  const lines = [];
+  let current = "";
+  for (const word of words) {
+    const test = current ? `${current} ${word}` : word;
+    if (ctx.measureText(test).width <= maxWidth) {
+      current = test;
+    } else {
+      if (current) lines.push(current);
+      current = word;
+    }
+  }
+  if (current) lines.push(current);
+  return lines.slice(0, 3);
 }
 
 function drawCaption(ctx, canvas, text) {
   if (!text) return;
-  const fontSize = canvas.height > canvas.width ? 42 : 36;
-  ctx.font = `bold ${fontSize}px sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
+  const isVertical = canvas.height > canvas.width;
+  const fontSize = isVertical ? 36 : 32;
+  const lineHeight = fontSize + 10;
+  const maxWidth = canvas.width - 96;
 
-  const maxWidth = canvas.width - 70;
-  const boxHeight = fontSize + 26;
-  const boxY = canvas.height - boxHeight - 70;
-  const boxWidth = Math.min(ctx.measureText(text).width + 48, maxWidth);
+  ctx.save();
+  ctx.font = `700 ${fontSize}px sans-serif`;
+  const lines = wrapText(ctx, text, maxWidth);
+  const boxHeight = lines.length * lineHeight + 28;
+  const boxY = canvas.height - boxHeight - 90;
+
+  let widest = 0;
+  for (const line of lines) {
+    widest = Math.max(widest, ctx.measureText(line).width);
+  }
+  const boxWidth = Math.min(canvas.width - 48, widest + 48);
   const boxX = (canvas.width - boxWidth) / 2;
 
-  ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+  ctx.fillStyle = "rgba(0, 0, 0, 0.78)";
   ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+
   ctx.fillStyle = "#ffffff";
-  ctx.fillText(text, canvas.width / 2, boxY + boxHeight / 2, maxWidth - 24);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  lines.forEach((line, i) => {
+    const y = boxY + 14 + lineHeight * (i + 0.5);
+    ctx.fillText(line, canvas.width / 2, y);
+  });
+  ctx.restore();
 }
 
 function drawVideoFrame(ctx, canvas, video, filterCss, captionText) {
-  ctx.filter = "none";
+  ctx.save();
   ctx.fillStyle = "#000000";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -137,7 +168,8 @@ function drawVideoFrame(ctx, canvas, video, filterCss, captionText) {
 
   ctx.filter = filterCss;
   ctx.drawImage(video, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
-  ctx.filter = "none";
+  ctx.restore();
+
   drawCaption(ctx, canvas, captionText);
 }
 
@@ -155,17 +187,17 @@ exportBtn.addEventListener("click", async () => {
   isExporting = true;
   exportBtn.disabled = true;
   const limitSec = durationMode.value === "full" ? Infinity : Number(durationMode.value);
-  const captionText = captionInput.value.trim();
+  const captionText = (captionInput.value || "").trim() || buildHooks(topicInput.value)[0];
   const filterCss = getFilterByStyle(styleSelect.value);
 
   const isVertical = ratioSelect.value === "9:16";
   const canvas = document.createElement("canvas");
-  canvas.width = isVertical ? 720 : 1280;
-  canvas.height = isVertical ? 1280 : 720;
+  canvas.width = isVertical ? 540 : 960;
+  canvas.height = isVertical ? 960 : 540;
   const ctx = canvas.getContext("2d");
 
-  const stream = canvas.captureStream(30);
-  const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"]
+  const stream = canvas.captureStream(24);
+  const mimeType = ["video/webm;codecs=vp8", "video/webm"]
     .find((t) => MediaRecorder.isTypeSupported(t)) || "";
   const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
 
@@ -191,23 +223,19 @@ exportBtn.addEventListener("click", async () => {
         const segStart = performance.now();
         const segDuration = Math.min(3.5, limitSec - elapsedBefore);
 
-        // প্রথম ফ্রেম আঁকার পর রেকর্ডার শুরু
-        const p0 = 0;
-        const zoom0 = 1;
-        ctx.filter = "none";
         ctx.fillStyle = "#000000";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        const scale0 = Math.min(canvas.width / img.width, canvas.height / img.height) * zoom0;
+        const scale0 = Math.min(canvas.width / img.width, canvas.height / img.height);
         ctx.filter = filterCss;
         ctx.drawImage(img, (canvas.width - img.width * scale0) / 2, (canvas.height - img.height * scale0) / 2, img.width * scale0, img.height * scale0);
         ctx.filter = "none";
         drawCaption(ctx, canvas, getTypedCaption(captionText, 0));
 
         if (!recorderStarted) {
-          recorder.start();
+          recorder.start(250);
           startTime = performance.now();
           recorderStarted = true;
-          statusText.textContent = "স্ট্যাটাস: প্রমো ভিডিও রেন্ডার হচ্ছে...";
+          statusText.textContent = "স্ট্যাটাস: টাইপিং ক্যাপশনসহ রেন্ডার হচ্ছে...";
         }
 
         await new Promise((resolve) => {
@@ -217,10 +245,8 @@ exportBtn.addEventListener("click", async () => {
             const zoom = 1 + p * 0.14;
             const elapsedNow = (now - startTime) / 1000;
 
-            ctx.filter = "none";
             ctx.fillStyle = "#000000";
             ctx.fillRect(0, 0, canvas.width, canvas.height);
-
             const scale = Math.min(canvas.width / img.width, canvas.height / img.height) * zoom;
             const dw = img.width * scale;
             const dh = img.height * scale;
@@ -249,7 +275,6 @@ exportBtn.addEventListener("click", async () => {
           video.onerror = rej;
         });
 
-        // প্রথম ফ্রেম ক্যানভাসে এঁকে নেওয়া (কালো স্ক্রিন এড়াতে)
         await new Promise((resolve) => {
           video.currentTime = 0;
           video.onseeked = resolve;
@@ -257,10 +282,10 @@ exportBtn.addEventListener("click", async () => {
         drawVideoFrame(ctx, canvas, video, filterCss, getTypedCaption(captionText, 0));
 
         if (!recorderStarted) {
-          recorder.start();
+          recorder.start(250);
           startTime = performance.now();
           recorderStarted = true;
-          statusText.textContent = "স্ট্যাটাস: প্রমো ভিডিও রেন্ডার হচ্ছে...";
+          statusText.textContent = "স্ট্যাটাস: টাইপিং ক্যাপশনসহ রেন্ডার হচ্ছে...";
         }
 
         await video.play();
@@ -296,7 +321,7 @@ exportBtn.addEventListener("click", async () => {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(downloadUrl), 2000);
 
-    statusText.textContent = "স্ট্যাটাস: টাইপিং ক্যাপশনসহ ভিডিও ডাউনলোড শুরু হয়েছে।";
+    statusText.textContent = "স্ট্যাটাস: নতুন ভিডিও ডাউনলোড শুরু হয়েছে।";
   } catch (err) {
     console.error(err);
     statusText.textContent = "স্ট্যাটাস: রেন্ডারে সমস্যা হয়েছে। ছোট ফাইল দিয়ে চেষ্টা করুন।";
