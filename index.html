@@ -120,6 +120,70 @@
       color: #f8fafc;
       font-size: 14px;
     }
+    .motion-box {
+      margin-top: 12px;
+      background: #0d1324;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+    .check-row input { accent-color: #60a5fa; width: 16px; height: 16px; }
+    .audio-box {
+      margin-top: 12px;
+      background: #0d1324;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .vol-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .vol-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: #60a5fa;
+      cursor: pointer;
+    }
+    .mute-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #172038;
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .mute-btn.muted {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(248, 113, 113, 0.55);
+      color: #fca5a5;
+    }
     .ai-badge {
       margin-top: 8px;
       font-size: 12px;
@@ -194,11 +258,11 @@
   <div class="wrap">
     <div class="topbar">
       <div class="brand">C cutline.</div>
-      <div class="pill">Smart Auto Filter • Local</div>
+      <div class="pill">Smooth Lock • Smart AI • Dual Volume</div>
     </div>
 
     <h1>ভিডিও বানান সহজে।</h1>
-    <p class="sub">ক্লিপ যোগ করুন—ভিডিও অনুযায়ী স্মার্ট ফিল্টার নিজেই বেছে নিয়ে পরিষ্কার আউটপুট তৈরি হবে।</p>
+    <p class="sub">ক্লিপ যোগ করুন, নড়াচড়া স্থির রাখুন, অরিজিনাল ও মিউজিক ভলিউম মিক্স করে স্মুথ ভিডিও বানান।</p>
 
     <section class="card">
       <div class="card-head">
@@ -216,7 +280,7 @@
 
     <section class="card">
       <div class="card-head">
-        <div><span class="step">02</span>এডিট সেটিংস</div>
+        <div><span class="step">02</span>এডিট সেটিংস, মোশন ও ভলিউম</div>
       </div>
       <div class="grid2">
         <div>
@@ -248,11 +312,52 @@
       </select>
       <div id="aiFilterInfo" class="ai-badge">অটো ফিল্টার: ভিডিও যুক্ত করলে সিন বিশ্লেষণ করে সেরা ফিল্টার দেখাবে।</div>
 
+      <div class="motion-box">
+        <label class="check-row">
+          <input id="freezeEndCheck" type="checkbox" checked />
+          <span>ক্লিপ শেষ হলে শেষ ফ্রেম ধরে রাখুন (কালো/ঝাঁকুনি বন্ধ)</span>
+        </label>
+        <label class="check-row">
+          <input id="steadyCropCheck" type="checkbox" checked />
+          <span>হালকা Steady Crop (কিনারার কাঁপুনি কমাতে ৫% জুম লক)</span>
+        </label>
+        <div>
+          <div class="vol-head">
+            <span>ক্লিপের শেষে Freeze Hold সময়: <span id="holdSecLabel">1.0s</span></span>
+          </div>
+          <div class="vol-controls">
+            <input id="holdSecSlider" type="range" min="0" max="3" step="0.5" value="1" />
+          </div>
+        </div>
+      </div>
+
       <label class="lbl" for="captionInput">সব ক্লিপের জন্য ক্যাপশন / টাইটেল (ঐচ্ছিক)</label>
       <input id="captionInput" type="text" placeholder="যেমন: আমার সোনার বাংলা" />
 
       <label class="lbl" for="bgmInput">ব্যাকগ্রাউন্ড মিউজিক (ঐচ্ছিক)</label>
       <input id="bgmInput" type="file" accept="audio/*" />
+
+      <div class="audio-box">
+        <div>
+          <div class="vol-head">
+            <span>অরিজিনাল ভিডিও ভলিউম: <span id="videoVolLabel">100%</span></span>
+            <button id="muteVideoBtn" class="mute-btn" type="button">Mute</button>
+          </div>
+          <div class="vol-controls">
+            <input id="videoVolSlider" type="range" min="0" max="150" value="100" />
+          </div>
+        </div>
+
+        <div>
+          <div class="vol-head">
+            <span>ব্যাকগ্রাউন্ড মিউজিক ভলিউম: <span id="musicVolLabel">60%</span></span>
+            <button id="muteMusicBtn" class="mute-btn" type="button">Mute</button>
+          </div>
+          <div class="vol-controls">
+            <input id="musicVolSlider" type="range" min="0" max="150" value="60" />
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="card">
@@ -281,8 +386,18 @@
     const qualitySelect = document.getElementById("qualitySelect");
     const filterSelect = document.getElementById("filterSelect");
     const aiFilterInfo = document.getElementById("aiFilterInfo");
+    const freezeEndCheck = document.getElementById("freezeEndCheck");
+    const steadyCropCheck = document.getElementById("steadyCropCheck");
+    const holdSecSlider = document.getElementById("holdSecSlider");
+    const holdSecLabel = document.getElementById("holdSecLabel");
     const captionInput = document.getElementById("captionInput");
     const bgmInput = document.getElementById("bgmInput");
+    const videoVolSlider = document.getElementById("videoVolSlider");
+    const videoVolLabel = document.getElementById("videoVolLabel");
+    const muteVideoBtn = document.getElementById("muteVideoBtn");
+    const musicVolSlider = document.getElementById("musicVolSlider");
+    const musicVolLabel = document.getElementById("musicVolLabel");
+    const muteMusicBtn = document.getElementById("muteMusicBtn");
     const previewVideo = document.getElementById("previewVideo");
     const previewName = document.getElementById("previewName");
     const totalDuration = document.getElementById("totalDuration");
@@ -295,37 +410,86 @@
     let outputExt = "webm";
     let isBuilding = false;
 
+    let videoMuted = false;
+    let musicMuted = false;
+    let lastVideoVol = 100;
+    let lastMusicVol = 60;
+    let activeMixer = null;
+
     const sampleCanvas = document.createElement("canvas");
     sampleCanvas.width = 24;
     sampleCanvas.height = 24;
     const sampleCtx = sampleCanvas.getContext("2d", { willReadFrequently: true });
 
     const FILTER_PRESETS = {
-      emerald_sky: {
-        label: "Emerald Leaf & Sky",
-        css: "brightness(1.04) contrast(1.12) saturate(1.22)"
-      },
-      morning_mist: {
-        label: "Morning Mist",
-        css: "brightness(1.07) contrast(1.04) saturate(1.08)"
-      },
-      golden_hour: {
-        label: "Golden Hour",
-        css: "brightness(1.03) contrast(1.09) saturate(1.18) sepia(0.14)"
-      },
-      crystal_day: {
-        label: "Crystal Daylight",
-        css: "brightness(1.05) contrast(1.16) saturate(1.14)"
-      },
-      forest_film: {
-        label: "Forest Film",
-        css: "brightness(1.0) contrast(1.11) saturate(1.02)"
-      },
-      velvet_night: {
-        label: "Velvet Night",
-        css: "brightness(1.2) contrast(1.14) saturate(1.1)"
-      }
+      emerald_sky: { label: "Emerald Leaf & Sky", css: "brightness(1.04) contrast(1.12) saturate(1.22)" },
+      morning_mist: { label: "Morning Mist", css: "brightness(1.07) contrast(1.04) saturate(1.08)" },
+      golden_hour: { label: "Golden Hour", css: "brightness(1.03) contrast(1.09) saturate(1.18) sepia(0.14)" },
+      crystal_day: { label: "Crystal Daylight", css: "brightness(1.05) contrast(1.16) saturate(1.14)" },
+      forest_film: { label: "Forest Film", css: "brightness(1.0) contrast(1.11) saturate(1.02)" },
+      velvet_night: { label: "Velvet Night", css: "brightness(1.2) contrast(1.14) saturate(1.1)" }
     };
+
+    holdSecSlider.addEventListener("input", () => {
+      holdSecLabel.textContent = `${Number(holdSecSlider.value || 0).toFixed(1)}s`;
+    });
+
+    function getVideoGain() {
+      return videoMuted ? 0 : Number(videoVolSlider.value || 100) / 100;
+    }
+
+    function getMusicGain() {
+      return musicMuted ? 0 : Number(musicVolSlider.value || 60) / 100;
+    }
+
+    function syncVolumeUI() {
+      const vPct = Number(videoVolSlider.value || 0);
+      const mPct = Number(musicVolSlider.value || 0);
+      videoVolLabel.textContent = videoMuted ? "Muted (0%)" : `${vPct}%`;
+      musicVolLabel.textContent = musicMuted ? "Muted (0%)" : `${mPct}%`;
+      muteVideoBtn.textContent = videoMuted ? "Unmute" : "Mute";
+      muteMusicBtn.textContent = musicMuted ? "Unmute" : "Mute";
+      muteVideoBtn.classList.toggle("muted", videoMuted);
+      muteMusicBtn.classList.toggle("muted", musicMuted);
+      if (activeMixer) {
+        activeMixer.setVideoGain(getVideoGain());
+        activeMixer.setMusicGain(getMusicGain());
+      }
+    }
+
+    videoVolSlider.addEventListener("input", () => {
+      const v = Number(videoVolSlider.value || 0);
+      if (v > 0) { lastVideoVol = v; videoMuted = false; } else { videoMuted = true; }
+      syncVolumeUI();
+    });
+
+    muteVideoBtn.addEventListener("click", () => {
+      if (!videoMuted) {
+        lastVideoVol = Number(videoVolSlider.value || 100) || 100;
+        videoMuted = true;
+      } else {
+        videoMuted = false;
+        if (Number(videoVolSlider.value || 0) === 0) videoVolSlider.value = String(lastVideoVol);
+      }
+      syncVolumeUI();
+    });
+
+    musicVolSlider.addEventListener("input", () => {
+      const m = Number(musicVolSlider.value || 0);
+      if (m > 0) { lastMusicVol = m; musicMuted = false; } else { musicMuted = true; }
+      syncVolumeUI();
+    });
+
+    muteMusicBtn.addEventListener("click", () => {
+      if (!musicMuted) {
+        lastMusicVol = Number(musicVolSlider.value || 60) || 60;
+        musicMuted = true;
+      } else {
+        musicMuted = false;
+        if (Number(musicVolSlider.value || 0) === 0) musicVolSlider.value = String(lastMusicVol);
+      }
+      syncVolumeUI();
+    });
 
     function fmtTime(sec) {
       if (!Number.isFinite(sec) || sec <= 0) return "00:00";
@@ -335,10 +499,7 @@
     }
 
     function analyzeVideoScene(videoEl) {
-      let avgLum = 128;
-      let greenRatio = 0;
-      let blueRatio = 0;
-      let warmRatio = 0;
+      let avgLum = 128, greenRatio = 0, blueRatio = 0, warmRatio = 0;
       try {
         sampleCtx.clearRect(0, 0, 24, 24);
         sampleCtx.drawImage(videoEl, 0, 0, 24, 24);
@@ -369,12 +530,11 @@
 
     function resolveClipFilter(videoEl, selectedMode) {
       if (selectedMode !== "auto" && FILTER_PRESETS[selectedMode]) {
-        const preset = FILTER_PRESETS[selectedMode];
-        return { ...preset, auto: false, reason: "ম্যানুয়াল নির্বাচন" };
+        return { ...FILTER_PRESETS[selectedMode], reason: "ম্যানুয়াল নির্বাচন" };
       }
       const detected = analyzeVideoScene(videoEl);
       const preset = FILTER_PRESETS[detected.key] || FILTER_PRESETS.crystal_day;
-      return { ...preset, auto: true, reason: detected.reason };
+      return { ...preset, reason: detected.reason };
     }
 
     async function refreshAiBadge() {
@@ -391,10 +551,7 @@
       v.src = clips[0].url;
       v.muted = true;
       v.playsInline = true;
-      await new Promise((res) => {
-        v.onloadeddata = res;
-        v.onerror = res;
-      });
+      await new Promise((res) => { v.onloadeddata = res; v.onerror = res; });
       const info = resolveClipFilter(v, "auto");
       aiFilterInfo.textContent = `অটো AI পরামর্শ: ${info.label} (${info.reason})`;
     }
@@ -431,20 +588,14 @@
         up.type = "button";
         up.textContent = "↑";
         up.disabled = idx === 0;
-        up.onclick = () => {
-          [clips[idx - 1], clips[idx]] = [clips[idx], clips[idx - 1]];
-          renderClips();
-        };
+        up.onclick = () => { [clips[idx - 1], clips[idx]] = [clips[idx], clips[idx - 1]]; renderClips(); };
 
         const down = document.createElement("button");
         down.className = "mini-btn";
         down.type = "button";
         down.textContent = "↓";
         down.disabled = idx === clips.length - 1;
-        down.onclick = () => {
-          [clips[idx + 1], clips[idx]] = [clips[idx], clips[idx + 1]];
-          renderClips();
-        };
+        down.onclick = () => { [clips[idx + 1], clips[idx]] = [clips[idx], clips[idx + 1]]; renderClips(); };
 
         const del = document.createElement("button");
         del.className = "mini-btn del";
@@ -502,8 +653,7 @@
       const fontSize = Math.max(22, Math.round(Math.min(w, h) * 0.048));
       ctx.save();
       ctx.font = `700 ${fontSize}px sans-serif`;
-      const padX = 16;
-      const padY = 8;
+      const padX = 16, padY = 8;
       const textW = Math.min(w - 48, ctx.measureText(text).width);
       const boxW = textW + padX * 2;
       const boxH = fontSize + padY * 2;
@@ -520,18 +670,27 @@
 
     async function setupMixer(canvasStream) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return { stream: canvasStream, attach: () => {}, cleanup: () => {} };
+      if (!AudioCtx) {
+        return { stream: canvasStream, attachVideo: () => {}, setVideoGain: () => {}, setMusicGain: () => {}, cleanup: () => {} };
+      }
 
       const ctx = new AudioCtx();
       const dest = ctx.createMediaStreamDestination();
+      const videoGain = ctx.createGain();
+      const musicGain = ctx.createGain();
+      videoGain.gain.value = getVideoGain();
+      musicGain.gain.value = getMusicGain();
+      videoGain.connect(dest);
+      musicGain.connect(dest);
+
       const cleanups = [() => ctx.close().catch(() => {})];
       const attached = new WeakSet();
 
-      const attach = (videoEl) => {
+      const attachVideo = (videoEl) => {
         if (!videoEl || attached.has(videoEl)) return;
         try {
           const src = ctx.createMediaElementSource(videoEl);
-          src.connect(dest);
+          src.connect(videoGain);
           attached.add(videoEl);
         } catch (_) {}
       };
@@ -541,17 +700,20 @@
         const url = URL.createObjectURL(bgmFile);
         const audio = new Audio(url);
         audio.loop = true;
-        const src = ctx.createMediaElementSource(audio);
-        const gain = ctx.createGain();
-        gain.gain.value = 0.55;
-        src.connect(gain);
-        gain.connect(dest);
+        const bgSrc = ctx.createMediaElementSource(audio);
+        bgSrc.connect(musicGain);
         await audio.play().catch(() => {});
         cleanups.push(() => { audio.pause(); URL.revokeObjectURL(url); });
       }
 
       const tracks = [...canvasStream.getVideoTracks(), ...dest.stream.getAudioTracks()];
-      return { stream: new MediaStream(tracks), attach, cleanup: () => cleanups.forEach((f) => f()) };
+      return {
+        stream: new MediaStream(tracks),
+        attachVideo,
+        setVideoGain: (val) => { videoGain.gain.value = val; },
+        setMusicGain: (val) => { musicGain.gain.value = val; },
+        cleanup: () => cleanups.forEach((f) => f())
+      };
     }
 
     buildBtn.addEventListener("click", async () => {
@@ -568,18 +730,26 @@
       isBuilding = true;
       buildBtn.disabled = true;
       downloadBtn.disabled = true;
-      statusText.textContent = "স্মার্ট ফিল্টার বিশ্লেষণ ও রেন্ডার শুরু হচ্ছে...";
+      statusText.textContent = "স্মুথ রেন্ডার ও ভলিউম মিক্স শুরু হচ্ছে...";
 
       const { w, h, bps } = getSize();
       const canvas = document.createElement("canvas");
       canvas.width = w;
       canvas.height = h;
-      const ctx = canvas.getContext("2d");
+      const ctx = canvas.getContext("2d", { alpha: false });
+
+      const holdCanvas = document.createElement("canvas");
+      holdCanvas.width = w;
+      holdCanvas.height = h;
+      const holdCtx = holdCanvas.getContext("2d", { alpha: false });
+
       const canvasStream = canvas.captureStream(24);
-      let mixer = null;
+      const steadyZoom = steadyCropCheck.checked ? 1.05 : 1.0;
+      const freezeEnd = freezeEndCheck.checked;
+      const holdSec = Math.max(0, Number(holdSecSlider.value || 0));
 
       try {
-        mixer = await setupMixer(canvasStream);
+        activeMixer = await setupMixer(canvasStream);
         const mime = [
           "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
           "video/webm;codecs=vp8,opus",
@@ -588,7 +758,7 @@
 
         outputExt = mime.includes("mp4") ? "mp4" : "webm";
         const chunks = [];
-        const recorder = new MediaRecorder(mixer.stream, mime ? { mimeType: mime, videoBitsPerSecond: bps } : undefined);
+        const recorder = new MediaRecorder(activeMixer.stream, mime ? { mimeType: mime, videoBitsPerSecond: bps } : undefined);
         recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
         const stopped = new Promise((res) => { recorder.onstop = res; });
 
@@ -596,6 +766,7 @@
         const caption = captionInput.value.trim();
         const filterMode = filterSelect.value;
         const usedFilters = [];
+        let hasFrame = false;
 
         for (let i = 0; i < clips.length; i++) {
           const v = document.createElement("video");
@@ -603,7 +774,7 @@
           v.playsInline = true;
           v.muted = false;
           await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = rej; });
-          mixer.attach(v);
+          activeMixer.attachVideo(v);
 
           await new Promise((res) => {
             v.currentTime = Math.min(0.5, (v.duration || 1) * 0.1);
@@ -616,23 +787,46 @@
           v.currentTime = 0;
 
           await v.play().catch(() => {});
+          let lastVidTime = -1;
 
           await new Promise((res) => {
             const draw = () => {
               if (v.paused || v.ended) { res(); return; }
-              ctx.fillStyle = "#000";
-              ctx.fillRect(0, 0, w, h);
-              const scale = Math.min(w / (v.videoWidth || w), h / (v.videoHeight || h));
-              const dw = (v.videoWidth || w) * scale;
-              const dh = (v.videoHeight || h) * scale;
-              ctx.filter = filterInfo.css;
-              ctx.drawImage(v, (w - dw) / 2, (h - dh) / 2, dw, dh);
-              ctx.filter = "none";
-              drawCaption(ctx, w, h, caption);
+              if (v.currentTime !== lastVidTime) {
+                lastVidTime = v.currentTime;
+                ctx.fillStyle = "#000";
+                ctx.fillRect(0, 0, w, h);
+                const vw = v.videoWidth || w;
+                const vh = v.videoHeight || h;
+                const scale = Math.min(w / vw, h / vh) * steadyZoom;
+                const dw = vw * scale;
+                const dh = vh * scale;
+                ctx.filter = filterInfo.css;
+                ctx.drawImage(v, (w - dw) / 2, (h - dh) / 2, dw, dh);
+                ctx.filter = "none";
+
+                holdCtx.drawImage(canvas, 0, 0);
+                hasFrame = true;
+
+                drawCaption(ctx, w, h, caption);
+              }
               requestAnimationFrame(draw);
             };
             requestAnimationFrame(draw);
           });
+
+          if (freezeEnd && holdSec > 0 && hasFrame) {
+            const holdEndAt = performance.now() + holdSec * 1000;
+            await new Promise((res) => {
+              const holdStep = () => {
+                if (performance.now() >= holdEndAt) { res(); return; }
+                ctx.drawImage(holdCanvas, 0, 0);
+                drawCaption(ctx, w, h, caption);
+                requestAnimationFrame(holdStep);
+              };
+              requestAnimationFrame(holdStep);
+            });
+          }
         }
 
         recorder.stop();
@@ -649,7 +843,7 @@
         console.error(err);
         statusText.textContent = `রেন্ডারে সমস্যা হয়েছে: ${err.message || err}`;
       } finally {
-        if (mixer) mixer.cleanup();
+        if (activeMixer) { activeMixer.cleanup(); activeMixer = null; }
         isBuilding = false;
         buildBtn.disabled = false;
       }
@@ -666,6 +860,8 @@
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     });
+
+    syncVolumeUI();
   </script>
 </body>
 </html>
