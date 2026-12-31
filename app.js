@@ -122,40 +122,80 @@ function wrapText(ctx, text, maxWidth) {
   return lines.slice(0, 3);
 }
 
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
 function drawCaption(ctx, canvas, text) {
   if (!text) return;
   const isVertical = canvas.height > canvas.width;
-  const fontSize = isVertical ? 36 : 32;
+  const fontSize = isVertical ? 34 : 30;
   const lineHeight = fontSize + 10;
-  const maxWidth = canvas.width - 96;
+  const maxWidth = canvas.width - 112;
 
   ctx.save();
   ctx.font = `700 ${fontSize}px sans-serif`;
   const lines = wrapText(ctx, text, maxWidth);
-  const boxHeight = lines.length * lineHeight + 28;
-  const boxY = canvas.height - boxHeight - 90;
+  const padY = 18;
+  const boxHeight = lines.length * lineHeight + padY * 2;
+  const bottomMargin = isVertical ? 140 : 88;
+  const boxY = canvas.height - boxHeight - bottomMargin;
 
   let widest = 0;
   for (const line of lines) {
     widest = Math.max(widest, ctx.measureText(line).width);
   }
-  const boxWidth = Math.min(canvas.width - 48, widest + 48);
+  const boxWidth = Math.min(canvas.width - 64, widest + 56);
   const boxX = (canvas.width - boxWidth) / 2;
 
+  drawRoundedRect(ctx, boxX, boxY, boxWidth, boxHeight, 14);
   ctx.fillStyle = "rgba(0, 0, 0, 0.78)";
-  ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+  ctx.fill();
 
   ctx.fillStyle = "#ffffff";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   lines.forEach((line, i) => {
-    const y = boxY + 14 + lineHeight * (i + 0.5);
+    const y = boxY + padY + lineHeight * (i + 0.5);
     ctx.fillText(line, canvas.width / 2, y);
   });
   ctx.restore();
 }
 
-function drawVideoFrame(ctx, canvas, video, filterCss, captionText) {
+function drawEndCta(ctx, canvas, topic) {
+  const isVertical = canvas.height > canvas.width;
+  const cardW = Math.min(canvas.width - 80, 560);
+  const cardH = isVertical ? 170 : 140;
+  const x = (canvas.width - cardW) / 2;
+  const y = (canvas.height - cardH) / 2;
+  const label = (topic || "এই অফারটি").trim();
+
+  ctx.save();
+  drawRoundedRect(ctx, x, y, cardW, cardH, 20);
+  ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#38bdf8";
+  ctx.stroke();
+
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "700 24px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("Save & Share", canvas.width / 2, y + 48);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "700 30px sans-serif";
+  ctx.fillText(`${label} — বিস্তারিত জানতে কমেন্ট করুন`, canvas.width / 2, y + 104, cardW - 36);
+  ctx.restore();
+}
+
+function drawVideoFrame(ctx, canvas, video, filterCss, captionText, showCta, topicText) {
   ctx.save();
   ctx.fillStyle = "#000000";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -171,6 +211,7 @@ function drawVideoFrame(ctx, canvas, video, filterCss, captionText) {
   ctx.restore();
 
   drawCaption(ctx, canvas, captionText);
+  if (showCta) drawEndCta(ctx, canvas, topicText);
 }
 
 exportBtn.addEventListener("click", async () => {
@@ -187,7 +228,8 @@ exportBtn.addEventListener("click", async () => {
   isExporting = true;
   exportBtn.disabled = true;
   const limitSec = durationMode.value === "full" ? Infinity : Number(durationMode.value);
-  const captionText = (captionInput.value || "").trim() || buildHooks(topicInput.value)[0];
+  const topicText = (topicInput.value || "").trim();
+  const captionText = (captionInput.value || "").trim() || buildHooks(topicText)[0];
   const filterCss = getFilterByStyle(styleSelect.value);
 
   const isVertical = ratioSelect.value === "9:16";
@@ -210,9 +252,12 @@ exportBtn.addEventListener("click", async () => {
   statusText.textContent = "স্ট্যাটাস: প্রথম ফ্রেম প্রস্তুত হচ্ছে...";
 
   try {
-    for (const item of mediaItems) {
+    for (let i = 0; i < mediaItems.length; i += 1) {
+      const item = mediaItems[i];
       const elapsedBefore = recorderStarted ? (performance.now() - startTime) / 1000 : 0;
       if (elapsedBefore >= limitSec) break;
+
+      const isLastItem = i === mediaItems.length - 1;
 
       if (item.type === "image") {
         const imgUrl = URL.createObjectURL(item.file);
@@ -235,7 +280,7 @@ exportBtn.addEventListener("click", async () => {
           recorder.start(250);
           startTime = performance.now();
           recorderStarted = true;
-          statusText.textContent = "স্ট্যাটাস: টাইপিং ক্যাপশনসহ রেন্ডার হচ্ছে...";
+          statusText.textContent = "স্ট্যাটাস: CTA ও টাইপিং ক্যাপশনসহ রেন্ডার হচ্ছে...";
         }
 
         await new Promise((resolve) => {
@@ -254,6 +299,7 @@ exportBtn.addEventListener("click", async () => {
             ctx.drawImage(img, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
             ctx.filter = "none";
             drawCaption(ctx, canvas, getTypedCaption(captionText, elapsedNow));
+            if (isLastItem && p > 0.65) drawEndCta(ctx, canvas, topicText);
 
             if (p < 1 && elapsedNow < limitSec) {
               requestAnimationFrame(step);
@@ -279,13 +325,13 @@ exportBtn.addEventListener("click", async () => {
           video.currentTime = 0;
           video.onseeked = resolve;
         });
-        drawVideoFrame(ctx, canvas, video, filterCss, getTypedCaption(captionText, 0));
+        drawVideoFrame(ctx, canvas, video, filterCss, getTypedCaption(captionText, 0), false, topicText);
 
         if (!recorderStarted) {
           recorder.start(250);
           startTime = performance.now();
           recorderStarted = true;
-          statusText.textContent = "স্ট্যাটাস: টাইপিং ক্যাপশনসহ রেন্ডার হচ্ছে...";
+          statusText.textContent = "স্ট্যাটাস: CTA ও টাইপিং ক্যাপশনসহ রেন্ডার হচ্ছে...";
         }
 
         await video.play();
@@ -297,7 +343,8 @@ exportBtn.addEventListener("click", async () => {
               resolve();
               return;
             }
-            drawVideoFrame(ctx, canvas, video, filterCss, getTypedCaption(captionText, elapsedNow));
+            const nearEnd = isLastItem && video.duration && video.currentTime >= video.duration - 1.8;
+            drawVideoFrame(ctx, canvas, video, filterCss, getTypedCaption(captionText, elapsedNow), nearEnd, topicText);
             requestAnimationFrame(draw);
           };
           requestAnimationFrame(draw);
@@ -321,7 +368,7 @@ exportBtn.addEventListener("click", async () => {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(downloadUrl), 2000);
 
-    statusText.textContent = "স্ট্যাটাস: নতুন ভিডিও ডাউনলোড শুরু হয়েছে।";
+    statusText.textContent = "স্ট্যাটাস: Save & Share কার্ডসহ ভিডিও ডাউনলোড শুরু হয়েছে।";
   } catch (err) {
     console.error(err);
     statusText.textContent = "স্ট্যাটাস: রেন্ডারে সমস্যা হয়েছে। ছোট ফাইল দিয়ে চেষ্টা করুন।";
