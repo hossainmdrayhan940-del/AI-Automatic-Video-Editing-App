@@ -1,99 +1,96 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="bn">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Video Editing App (Cutline)</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10131d">
+  <title>Cutline — Smart Video Editor</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="app">
-    <header class="app-header">
-      <h1>AI Video Editing App</h1>
-      <p class="subtitle">Cutline — Original Audio, Quality (360p–1080p) & Natural Filters</p>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Cutline home"><span class="brand-mark">C</span><span>cutline<span class="brand-dot">.</span></span></a>
+      <span class="local-pill"><i></i> কাজ আপনার ডিভাইসেই হবে</span>
     </header>
 
-    <section class="card">
-      <div class="field-head">
-        <label for="videoInput" class="label">ভিডিও বা ছবি যুক্ত করুন</label>
-        <button id="clearMediaBtn" type="button" class="icon-btn" title="সব ভিডিও/ছবি বাতিল করুন" aria-label="সব ভিডিও/ছবি বাতিল করুন">×</button>
-      </div>
-      <input id="videoInput" type="file" accept="video/*,image/*" multiple />
-      <div id="clipList" class="clip-list"></div>
-    </section>
+    <main>
+      <section class="hero">
+        <div class="eyebrow">YOUR CREATIVE STUDIO</div>
+        <h1>ভিডিও বানান <span>সহজে।</span></h1>
+        <p>ক্লিপ যোগ করুন, কাটুন, ফরম্যাট বাছুন—তারপর নিজের ডিভাইসেই MP4 তৈরি করুন।</p>
+      </section>
 
-    <section class="card">
-      <div class="field-head">
-        <label for="audioInput" class="label">অডিও / মিউজিক ফাইল (ঐচ্ছিক)</label>
-        <button id="clearAudioBtn" type="button" class="icon-btn" title="অডিও বাতিল করুন" aria-label="অডিও বাতিল করুন">×</button>
-      </div>
-      <input id="audioInput" type="file" accept="audio/*" />
-      <div id="audioName" class="clip-list"></div>
+      <section class="workspace">
+        <div class="section-heading">
+          <div><span class="step">01</span><h2>আপনার ক্লিপ যোগ করুন</h2></div>
+          <span class="muted" id="clipCount">০টি ক্লিপ</span>
+        </div>
+        <label class="dropzone" id="dropzone" for="videoInput">
+          <span class="upload-icon">＋</span>
+          <strong>ভিডিও নির্বাচন করুন</strong>
+          <span>এক বা একাধিক MP4, MOV, WebM</span>
+          <small>ভিডিও আপলোড কোথাও পাঠানো হয় না</small>
+          <input id="videoInput" type="file" accept="video/*" multiple hidden>
+        </label>
+        <div class="clip-list" id="clipList"></div>
 
-      <div class="volume-row">
-        <label for="volumeSlider" class="label volume-label">ভলিউম: <span id="volumeValue">100%</span></label>
-        <button id="muteBtn" type="button" class="small-btn">Mute</button>
-      </div>
-      <input id="volumeSlider" type="range" min="0" max="150" value="100" />
-    </section>
+        <div class="section-heading settings-heading">
+          <div><span class="step">02</span><h2>এডিট সেটিংস</h2></div>
+        </div>
+        <div class="settings-grid">
+          <label class="field">
+            <span>ভিডিও ফরম্যাট</span>
+            <select id="ratio">
+              <option value="9:16">9:16 — Reels / TikTok / Shorts</option>
+              <option value="16:9">16:9 — YouTube</option>
+              <option value="1:1">1:1 — Square</option>
+              <option value="original">Original — আগের মাপ</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>ভিডিও কোয়ালিটি</span>
+            <select id="quality">
+              <option value="28">ছোট ফাইল (দ্রুত)</option>
+              <option value="23" selected>ভালো মান (প্রস্তাবিত)</option>
+              <option value="19">উচ্চ মান (বড় ফাইল)</option>
+            </select>
+          </label>
+          <label class="field full">
+            <span>সব ক্লিপের জন্য ক্যাপশন / টাইটেল (ঐচ্ছিক)</span>
+            <input id="caption" type="text" maxlength="100" placeholder="যেমন: জীবনের সুন্দর একটি গল্প...">
+            <small>এই সংস্করণে ক্যাপশনটি ভিডিওতে বসানো হয় না; পরের সংস্করণে টেক্সট-ওভারলে যোগ করা যাবে।</small>
+          </label>
+          <label class="field full">
+            <span>ব্যাকগ্রাউন্ড মিউজিক (ঐচ্ছিক)</span>
+            <input id="musicInput" type="file" accept="audio/*">
+            <small>নিজের ব্যবহারের অনুমতি থাকা অডিও ফাইল বেছে নিন।</small>
+          </label>
+        </div>
 
-    <section class="card">
-      <label for="topicInput" class="label">প্রোডাক্ট / ভিডিওর বিষয় (হুক বানানোর জন্য)</label>
-      <input id="topicInput" type="text" placeholder="যেমন: প্রকৃতির ভ্লগ বা মিনি রিভিউ" />
+        <div class="section-heading preview-heading">
+          <div><span class="step">03</span><h2>প্রিভিউ ও এক্সপোর্ট</h2></div>
+        </div>
+        <div class="preview-card">
+          <div class="preview-frame" id="previewFrame">
+            <video id="previewVideo" controls playsinline></video>
+            <div class="preview-empty" id="previewEmpty"><span>▶</span><b>আপনার ভিডিও প্রিভিউ</b><small>প্রথম ক্লিপ নির্বাচন করলে এখানে দেখা যাবে</small></div>
+          </div>
+          <div class="preview-meta"><span id="previewName">কোনো ভিডিও নির্বাচন করা হয়নি</span><span id="totalDuration">মোট সময়: ০০:০০</span></div>
+        </div>
 
-      <div class="actions">
-        <button id="generateHookBtn" type="button">অটো হুক তৈরি করুন</button>
-      </div>
-
-      <label for="captionInput" class="label">হুক / ক্যাপশন টেক্সট</label>
-      <input id="captionInput" type="text" placeholder="এখানে হুক বা ক্যাপশন আসবে" />
-
-      <label for="captionPos" class="label">ক্যাপশনের জায়গা</label>
-      <select id="captionPos">
-        <option value="bottom">নিচে (Bottom)</option>
-        <option value="top">ওপরে (Top)</option>
-      </select>
-    </section>
-
-    <section class="card">
-      <label for="durationMode" class="label">দৈর্ঘ্য মোড (Auto Trim)</label>
-      <select id="durationMode">
-        <option value="15">রিলস / শর্টস (১৫ সেকেন্ড)</option>
-        <option value="180">প্রমো / ভিডিও (৩ মিনিট)</option>
-        <option value="full">পুরো ক্লিপ (Limit ছাড়া)</option>
-      </select>
-
-      <label for="qualitySelect" class="label">কোয়ালিটি (360p – 1080p)</label>
-      <select id="qualitySelect">
-        <option value="low">Low (360p)</option>
-        <option value="medium" selected>Medium (540p)</option>
-        <option value="high">High (1080p)</option>
-      </select>
-
-      <label for="styleSelect" class="label">ন্যাচারাল ফিল্টার</label>
-      <select id="styleSelect">
-        <option value="nature_green_sky" selected>Natural Green & Sky</option>
-        <option value="soft_daylight">Soft Daylight</option>
-        <option value="balanced_reel">Balanced Reel</option>
-        <option value="crisp_nature">Crisp Nature</option>
-        <option value="warm_sunset">Warm Sunset</option>
-        <option value="mild_cinema">Mild Cinema</option>
-      </select>
-
-      <label for="ratioSelect" class="label">আউটপুট রেশিও</label>
-      <select id="ratioSelect">
-        <option value="9:16">TikTok / Facebook Reels (9:16)</option>
-        <option value="16:9">YouTube / Facebook (16:9)</option>
-      </select>
-
-      <div class="actions">
-        <button id="saveDraftBtn" type="button">Save Edit</button>
-        <button id="exportBtn" type="button">Export Video</button>
-      </div>
-      <p id="statusText" class="status">স্ট্যাটাস: প্রস্তুত।</p>
-    </section>
-  </main>
-
-  <script src="app.js"></script>
+        <button class="primary-btn" id="exportBtn" disabled><span>✦</span> ভিডিও তৈরি করুন</button>
+        <div class="progress-wrap" id="progressWrap" hidden>
+          <div class="progress-top"><b id="progressLabel">প্রস্তুতি চলছে...</b><span id="progressPercent">0%</span></div>
+          <div class="progress-track"><div id="progressBar"></div></div>
+          <p id="progressHint">এই কাজটি ফোনের ক্ষমতা অনুযায়ী সময় নিতে পারে।</p>
+        </div>
+        <a class="download-btn" id="downloadBtn" hidden download="cutline-video.mp4">MP4 ডাউনলোড করুন</a>
+        <p class="notice" id="status" role="status">শুরু করতে ভিডিও নির্বাচন করুন।</p>
+      </section>
+      <footer>Cutline Web Studio <span>•</span> প্রাথমিক সংস্করণ · আপনার ফাইল আপনার ডিভাইসেই থাকে</footer>
+    </main>
+  </div>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
