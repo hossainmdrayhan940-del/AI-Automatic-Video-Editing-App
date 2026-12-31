@@ -1,11 +1,16 @@
 const videoInput = document.getElementById("videoInput");
 const clipList = document.getElementById("clipList");
+const musicPreset = document.getElementById("musicPreset");
+const musicInput = document.getElementById("musicInput");
+const musicVolume = document.getElementById("musicVolume");
+const volumeValue = document.getElementById("volumeValue");
 const styleSelect = document.getElementById("styleSelect");
 const ratioSelect = document.getElementById("ratioSelect");
 const saveDraftBtn = document.getElementById("saveDraftBtn");
 const statusText = document.getElementById("statusText");
 
 let clips = [];
+let customMusicName = "";
 
 function formatDuration(seconds) {
   if (!Number.isFinite(seconds)) return "00:00";
@@ -28,6 +33,20 @@ function renderClips() {
     clipList.appendChild(item);
   });
 }
+
+function updateVolumeLabel() {
+  volumeValue.textContent = `${musicVolume.value}%`;
+}
+
+musicVolume.addEventListener("input", updateVolumeLabel);
+
+musicInput.addEventListener("change", (event) => {
+  const file = event.target.files && event.target.files[0];
+  customMusicName = file ? file.name : "";
+  statusText.textContent = customMusicName
+    ? `স্ট্যাটাস: কাস্টম মিউজিক সিলেক্ট হয়েছে (${customMusicName})।`
+    : "স্ট্যাটাস: কাস্টম মিউজিক সরানো হয়েছে।";
+});
 
 videoInput.addEventListener("change", async (event) => {
   const files = Array.from(event.target.files || []);
@@ -59,12 +78,15 @@ videoInput.addEventListener("change", async (event) => {
 saveDraftBtn.addEventListener("click", () => {
   const draft = {
     clips,
+    musicPreset: musicPreset.value,
+    customMusicName,
+    musicVolume: Number(musicVolume.value),
     style: styleSelect.value,
     ratio: ratioSelect.value,
     savedAt: new Date().toISOString()
   };
   localStorage.setItem("cutline_draft", JSON.stringify(draft));
-  statusText.textContent = `স্ট্যাটাস: ড্রাফট সেভ হয়েছে (${draft.style}, ${draft.ratio})।`;
+  statusText.textContent = `স্ট্যাটাস: ড্রাফট সেভ হয়েছে (${draft.style}, ${draft.ratio}, ভলিউম ${draft.musicVolume}%)।`;
 });
 
 const savedDraftRaw = localStorage.getItem("cutline_draft");
@@ -73,14 +95,23 @@ if (savedDraftRaw) {
     const savedDraft = JSON.parse(savedDraftRaw);
     if (savedDraft.style) styleSelect.value = savedDraft.style;
     if (savedDraft.ratio) ratioSelect.value = savedDraft.ratio;
+    if (savedDraft.musicPreset) musicPreset.value = savedDraft.musicPreset;
+    if (typeof savedDraft.customMusicName === "string") {
+      customMusicName = savedDraft.customMusicName;
+    }
+    if (typeof savedDraft.musicVolume === "number") {
+      musicVolume.value = String(savedDraft.musicVolume);
+    }
     if (Array.isArray(savedDraft.clips)) {
       clips = savedDraft.clips;
       renderClips();
     }
+    updateVolumeLabel();
     statusText.textContent = "স্ট্যাটাস: আগের সেভ করা ড্রাফট লোড হয়েছে।";
   } catch (e) {
     console.error(e);
   }
 } else {
+  updateVolumeLabel();
   renderClips();
 }
