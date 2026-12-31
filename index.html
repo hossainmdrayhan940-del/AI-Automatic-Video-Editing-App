@@ -120,6 +120,15 @@
       color: #f8fafc;
       font-size: 14px;
     }
+    .ai-badge {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #a5f3fc;
+      background: rgba(14, 165, 233, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
     .preview-box {
       position: relative;
       background: #000;
@@ -185,11 +194,11 @@
   <div class="wrap">
     <div class="topbar">
       <div class="brand">C cutline.</div>
-      <div class="pill">কাজ আপনার ডিভাইসেই হবে</div>
+      <div class="pill">Smart Auto Filter • Local</div>
     </div>
 
     <h1>ভিডিও বানান সহজে।</h1>
-    <p class="sub">ক্লিপ যোগ করুন, ক্যাপশন ও ফরম্যাট বাছুন—তারপর নিজের ডিভাইসেই ভিডিও তৈরি করুন।</p>
+    <p class="sub">ক্লিপ যোগ করুন—ভিডিও অনুযায়ী স্মার্ট ফিল্টার নিজেই বেছে নিয়ে পরিষ্কার আউটপুট তৈরি হবে।</p>
 
     <section class="card">
       <div class="card-head">
@@ -227,8 +236,20 @@
         </div>
       </div>
 
+      <label class="lbl" for="filterSelect">ন্যাচারাল ফিল্টার</label>
+      <select id="filterSelect">
+        <option value="auto" selected>Auto Smart AI (ভিডিও বুঝে অটো সিলেক্ট)</option>
+        <option value="emerald_sky">Emerald Leaf & Sky (সবুজ ও নীল)</option>
+        <option value="morning_mist">Morning Mist (নরম সকালের আলো)</option>
+        <option value="golden_hour">Golden Hour (হালকা সোনালি আভা)</option>
+        <option value="crystal_day">Crystal Daylight (পরিষ্কার ও ক্লিয়ার)</option>
+        <option value="forest_film">Forest Film (শান্ত ভ্লগ লুক)</option>
+        <option value="velvet_night">Velvet Night (রাতের শট ব্যালান্স)</option>
+      </select>
+      <div id="aiFilterInfo" class="ai-badge">অটো ফিল্টার: ভিডিও যুক্ত করলে সিন বিশ্লেষণ করে সেরা ফিল্টার দেখাবে।</div>
+
       <label class="lbl" for="captionInput">সব ক্লিপের জন্য ক্যাপশন / টাইটেল (ঐচ্ছিক)</label>
-      <input id="captionInput" type="text" placeholder="যেমন: জীবনের সুন্দর একটি গল্প..." />
+      <input id="captionInput" type="text" placeholder="যেমন: আমার সোনার বাংলা" />
 
       <label class="lbl" for="bgmInput">ব্যাকগ্রাউন্ড মিউজিক (ঐচ্ছিক)</label>
       <input id="bgmInput" type="file" accept="audio/*" />
@@ -258,6 +279,8 @@
     const clipCount = document.getElementById("clipCount");
     const ratioSelect = document.getElementById("ratioSelect");
     const qualitySelect = document.getElementById("qualitySelect");
+    const filterSelect = document.getElementById("filterSelect");
+    const aiFilterInfo = document.getElementById("aiFilterInfo");
     const captionInput = document.getElementById("captionInput");
     const bgmInput = document.getElementById("bgmInput");
     const previewVideo = document.getElementById("previewVideo");
@@ -272,12 +295,111 @@
     let outputExt = "webm";
     let isBuilding = false;
 
+    const sampleCanvas = document.createElement("canvas");
+    sampleCanvas.width = 24;
+    sampleCanvas.height = 24;
+    const sampleCtx = sampleCanvas.getContext("2d", { willReadFrequently: true });
+
+    const FILTER_PRESETS = {
+      emerald_sky: {
+        label: "Emerald Leaf & Sky",
+        css: "brightness(1.04) contrast(1.12) saturate(1.22)"
+      },
+      morning_mist: {
+        label: "Morning Mist",
+        css: "brightness(1.07) contrast(1.04) saturate(1.08)"
+      },
+      golden_hour: {
+        label: "Golden Hour",
+        css: "brightness(1.03) contrast(1.09) saturate(1.18) sepia(0.14)"
+      },
+      crystal_day: {
+        label: "Crystal Daylight",
+        css: "brightness(1.05) contrast(1.16) saturate(1.14)"
+      },
+      forest_film: {
+        label: "Forest Film",
+        css: "brightness(1.0) contrast(1.11) saturate(1.02)"
+      },
+      velvet_night: {
+        label: "Velvet Night",
+        css: "brightness(1.2) contrast(1.14) saturate(1.1)"
+      }
+    };
+
     function fmtTime(sec) {
       if (!Number.isFinite(sec) || sec <= 0) return "00:00";
       const m = Math.floor(sec / 60);
       const s = Math.floor(sec % 60);
       return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
+
+    function analyzeVideoScene(videoEl) {
+      let avgLum = 128;
+      let greenRatio = 0;
+      let blueRatio = 0;
+      let warmRatio = 0;
+      try {
+        sampleCtx.clearRect(0, 0, 24, 24);
+        sampleCtx.drawImage(videoEl, 0, 0, 24, 24);
+        const data = sampleCtx.getImageData(0, 0, 24, 24).data;
+        let lumSum = 0, greenHits = 0, blueHits = 0, warmHits = 0, px = 0;
+        for (let i = 0; i < data.length; i += 16) {
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          lumSum += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          if (g > r + 10 && g > b + 6) greenHits += 1;
+          if (b > r + 12 && b >= g - 4) blueHits += 1;
+          if (r > g + 16 && g > b + 8) warmHits += 1;
+          px += 1;
+        }
+        avgLum = px ? lumSum / px : 128;
+        greenRatio = px ? greenHits / px : 0;
+        blueRatio = px ? blueHits / px : 0;
+        warmRatio = px ? warmHits / px : 0;
+      } catch (_) {}
+
+      if (avgLum < 58) return { key: "velvet_night", reason: "অন্ধকার/রাতের শট" };
+      if (warmRatio > 0.16 && avgLum < 185) return { key: "golden_hour", reason: "উষ্ণ/সোনালি আলো" };
+      if (greenRatio > 0.16 || (greenRatio > 0.09 && blueRatio > 0.12)) {
+        return { key: "emerald_sky", reason: "সবুজ প্রকৃতি ও আকাশ" };
+      }
+      if (avgLum > 192) return { key: "morning_mist", reason: "উজ্জ্বল দিনের আলো" };
+      return { key: "crystal_day", reason: "স্বাভাবিক আউটডোর সিন" };
+    }
+
+    function resolveClipFilter(videoEl, selectedMode) {
+      if (selectedMode !== "auto" && FILTER_PRESETS[selectedMode]) {
+        const preset = FILTER_PRESETS[selectedMode];
+        return { ...preset, auto: false, reason: "ম্যানুয়াল নির্বাচন" };
+      }
+      const detected = analyzeVideoScene(videoEl);
+      const preset = FILTER_PRESETS[detected.key] || FILTER_PRESETS.crystal_day;
+      return { ...preset, auto: true, reason: detected.reason };
+    }
+
+    async function refreshAiBadge() {
+      const mode = filterSelect.value;
+      if (mode !== "auto" && FILTER_PRESETS[mode]) {
+        aiFilterInfo.textContent = `সিলেক্টেড ফিল্টার: ${FILTER_PRESETS[mode].label}`;
+        return;
+      }
+      if (!clips.length) {
+        aiFilterInfo.textContent = "অটো ফিল্টার: ভিডিও যুক্ত করলে সিন বিশ্লেষণ করে সেরা ফিল্টার দেখাবে।";
+        return;
+      }
+      const v = document.createElement("video");
+      v.src = clips[0].url;
+      v.muted = true;
+      v.playsInline = true;
+      await new Promise((res) => {
+        v.onloadeddata = res;
+        v.onerror = res;
+      });
+      const info = resolveClipFilter(v, "auto");
+      aiFilterInfo.textContent = `অটো AI পরামর্শ: ${info.label} (${info.reason})`;
+    }
+
+    filterSelect.addEventListener("change", refreshAiBadge);
 
     function renderClips() {
       clipList.innerHTML = "";
@@ -289,6 +411,7 @@
         previewName.textContent = "কোনো ভিডিও নির্বাচন করা হয়নি";
         previewVideo.removeAttribute("src");
         previewVideo.load();
+        refreshAiBadge();
         return;
       }
 
@@ -343,6 +466,7 @@
         previewVideo.src = clips[0].url;
         previewName.textContent = clips[0].file.name;
       }
+      refreshAiBadge();
     }
 
     clipInput.addEventListener("change", async (e) => {
@@ -375,17 +499,17 @@
 
     function drawCaption(ctx, w, h, text) {
       if (!text) return;
-      const fontSize = Math.max(22, Math.round(Math.min(w, h) * 0.05));
+      const fontSize = Math.max(22, Math.round(Math.min(w, h) * 0.048));
       ctx.save();
       ctx.font = `700 ${fontSize}px sans-serif`;
-      const padX = 18;
-      const padY = 10;
+      const padX = 16;
+      const padY = 8;
       const textW = Math.min(w - 48, ctx.measureText(text).width);
       const boxW = textW + padX * 2;
       const boxH = fontSize + padY * 2;
       const x = (w - boxW) / 2;
       const y = h - boxH - Math.round(h * 0.1);
-      ctx.fillStyle = "rgba(0,0,0,0.58)";
+      ctx.fillStyle = "rgba(0,0,0,0.55)";
       ctx.fillRect(x, y, boxW, boxH);
       ctx.fillStyle = "#fff";
       ctx.textAlign = "center";
@@ -444,7 +568,7 @@
       isBuilding = true;
       buildBtn.disabled = true;
       downloadBtn.disabled = true;
-      statusText.textContent = "ভিডিও রেন্ডার শুরু হচ্ছে...";
+      statusText.textContent = "স্মার্ট ফিল্টার বিশ্লেষণ ও রেন্ডার শুরু হচ্ছে...";
 
       const { w, h, bps } = getSize();
       const canvas = document.createElement("canvas");
@@ -470,15 +594,27 @@
 
         recorder.start(250);
         const caption = captionInput.value.trim();
+        const filterMode = filterSelect.value;
+        const usedFilters = [];
 
         for (let i = 0; i < clips.length; i++) {
-          statusText.textContent = `ক্লিপ ${i + 1}/${clips.length} রেন্ডার হচ্ছে...`;
           const v = document.createElement("video");
           v.src = clips[i].url;
           v.playsInline = true;
           v.muted = false;
           await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = rej; });
           mixer.attach(v);
+
+          await new Promise((res) => {
+            v.currentTime = Math.min(0.5, (v.duration || 1) * 0.1);
+            v.onseeked = res;
+          });
+          const filterInfo = resolveClipFilter(v, filterMode);
+          usedFilters.push(filterInfo.label);
+          aiFilterInfo.textContent = `ক্লিপ ${i + 1} ফিল্টার: ${filterInfo.label} (${filterInfo.reason})`;
+          statusText.textContent = `ক্লিপ ${i + 1}/${clips.length} (${filterInfo.label}) রেন্ডার হচ্ছে...`;
+          v.currentTime = 0;
+
           await v.play().catch(() => {});
 
           await new Promise((res) => {
@@ -489,7 +625,7 @@
               const scale = Math.min(w / (v.videoWidth || w), h / (v.videoHeight || h));
               const dw = (v.videoWidth || w) * scale;
               const dh = (v.videoHeight || h) * scale;
-              ctx.filter = "brightness(1.04) contrast(1.08) saturate(1.15)";
+              ctx.filter = filterInfo.css;
               ctx.drawImage(v, (w - dw) / 2, (h - dh) / 2, dw, dh);
               ctx.filter = "none";
               drawCaption(ctx, w, h, caption);
@@ -508,7 +644,7 @@
         previewName.textContent = `cutline-export.${outputExt}`;
         await previewVideo.play().catch(() => {});
         downloadBtn.disabled = false;
-        statusText.textContent = "ভিডিও তৈরি হয়ে গেছে! প্রিভিউ দেখুন বা ডাউনলোড করুন।";
+        statusText.textContent = `তৈরি হয়ে গেছে! ফিল্টার: ${usedFilters.join(", ")}`;
       } catch (err) {
         console.error(err);
         statusText.textContent = `রেন্ডারে সমস্যা হয়েছে: ${err.message || err}`;
