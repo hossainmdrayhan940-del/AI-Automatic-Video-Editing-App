@@ -4,11 +4,15 @@ const clipList = document.getElementById("clipList");
 const audioInput = document.getElementById("audioInput");
 const clearAudioBtn = document.getElementById("clearAudioBtn");
 const audioName = document.getElementById("audioName");
+const volumeSlider = document.getElementById("volumeSlider");
+const volumeValue = document.getElementById("volumeValue");
+const muteBtn = document.getElementById("muteBtn");
 const topicInput = document.getElementById("topicInput");
 const generateHookBtn = document.getElementById("generateHookBtn");
 const captionInput = document.getElementById("captionInput");
 const captionPos = document.getElementById("captionPos");
 const durationMode = document.getElementById("durationMode");
+const qualitySelect = document.getElementById("qualitySelect");
 const styleSelect = document.getElementById("styleSelect");
 const ratioSelect = document.getElementById("ratioSelect");
 const saveDraftBtn = document.getElementById("saveDraftBtn");
@@ -19,11 +23,49 @@ let mediaItems = [];
 let audioFile = null;
 let isExporting = false;
 let hookIndex = 0;
+let isMuted = false;
+let lastVolumePercent = 100;
 
 const sampleCanvas = document.createElement("canvas");
 sampleCanvas.width = 24;
 sampleCanvas.height = 24;
 const sampleCtx = sampleCanvas.getContext("2d", { willReadFrequently: true });
+
+function getEffectiveGain() {
+  if (isMuted) return 0;
+  return Number(volumeSlider.value || 100) / 100;
+}
+
+function updateVolumeUI() {
+  const pct = Number(volumeSlider.value || 100);
+  volumeValue.textContent = isMuted ? "Muted (0%)" : `${pct}%`;
+  muteBtn.textContent = isMuted ? "Unmute" : "Mute";
+  muteBtn.classList.toggle("muted", isMuted);
+}
+
+volumeSlider.addEventListener("input", () => {
+  const pct = Number(volumeSlider.value || 0);
+  if (pct > 0) {
+    lastVolumePercent = pct;
+    isMuted = false;
+  } else {
+    isMuted = true;
+  }
+  updateVolumeUI();
+});
+
+muteBtn.addEventListener("click", () => {
+  if (!isMuted) {
+    lastVolumePercent = Number(volumeSlider.value || 100) || 100;
+    isMuted = true;
+  } else {
+    isMuted = false;
+    if (Number(volumeSlider.value || 0) === 0) {
+      volumeSlider.value = String(lastVolumePercent);
+    }
+  }
+  updateVolumeUI();
+});
 
 function formatDuration(seconds) {
   if (!Number.isFinite(seconds)) return "00:00";
@@ -81,7 +123,7 @@ function renderAudio() {
   span.className = "clip-text";
   span.textContent = audioFile
     ? `অডিও যুক্ত হয়েছে: ${audioFile.name}`
-    : "কোনো অডিও সিলেক্ট করা হয়নি (সাউন্ড ছাড়া রেন্ডার হবে)।";
+    : "কোনো অতিরিক্ত অডিও নেই (ভিডিওর নিজস্ব সাউন্ড ব্যবহার হবে)।";
   div.appendChild(span);
 
   if (audioFile) {
@@ -95,7 +137,7 @@ function renderAudio() {
       audioFile = null;
       audioInput.value = "";
       renderAudio();
-      statusText.textContent = "স্ট্যাটাস: অডিও বাতিল করা হয়েছে।";
+      statusText.textContent = "স্ট্যাটাস: অতিরিক্ত অডিও বাতিল করা হয়েছে।";
     });
     div.appendChild(btn);
   }
@@ -130,14 +172,14 @@ audioInput.addEventListener("change", (event) => {
   const file = (event.target.files && event.target.files[0]) || null;
   audioFile = file;
   renderAudio();
-  if (file) statusText.textContent = "স্ট্যাটাস: অডিও লোড হয়েছে।";
+  if (file) statusText.textContent = "স্ট্যাটাস: অতিরিক্ত অডিও লোড হয়েছে।";
 });
 
 clearAudioBtn.addEventListener("click", () => {
   audioFile = null;
   audioInput.value = "";
   renderAudio();
-  statusText.textContent = "স্ট্যাটাস: অডিও বাতিল করা হয়েছে।";
+  statusText.textContent = "স্ট্যাটাস: অতিরিক্ত অডিও বাতিল করা হয়েছে।";
 });
 
 videoInput.addEventListener("change", async (event) => {
@@ -169,13 +211,27 @@ saveDraftBtn.addEventListener("click", () => {
     caption: captionInput.value.trim(),
     captionPos: captionPos.value,
     durationMode: durationMode.value,
+    quality: qualitySelect.value,
     style: styleSelect.value,
     ratio: ratioSelect.value,
+    volume: Number(volumeSlider.value || 100),
+    muted: isMuted,
     savedAt: new Date().toISOString()
   };
-  localStorage.setItem("cutline_draft_v5", JSON.stringify(draft));
+  localStorage.setItem("cutline_draft_v6", JSON.stringify(draft));
   statusText.textContent = "স্ট্যাটাস: ড্রাফট সেভ হয়েছে।";
 });
+
+function getResolution(ratio, quality) {
+  const isVertical = ratio === "9:16";
+  if (quality === "low") {
+    return isVertical ? { width: 360, height: 640, bitrate: 1400000 } : { width: 640, height: 360, bitrate: 1400000 };
+  }
+  if (quality === "high") {
+    return isVertical ? { width: 1080, height: 1920, bitrate: 7500000 } : { width: 1920, height: 1080, bitrate: 7500000 };
+  }
+  return isVertical ? { width: 540, height: 960, bitrate: 3200000 } : { width: 960, height: 540, bitrate: 3200000 };
+}
 
 function estimateGentleBrightness(source) {
   if (!sampleCtx) return 1.03;
@@ -192,26 +248,33 @@ function estimateGentleBrightness(source) {
     }
     const avg = count ? sum / count : 128;
     if (avg < 45) return 1.12;
-    if (avg < 80) return 1.08;
+    if (avg < 80) return 1.07;
     if (avg > 205) return 0.98;
-    return 1.03;
+    return 1.02;
   } catch (_) {
-    return 1.03;
+    return 1.02;
   }
 }
 
 function getNaturalFilter(style, source) {
   const autoBright = estimateGentleBrightness(source);
-  if (style === "vlog") {
-    return `brightness(${(1.03 * autoBright).toFixed(2)}) contrast(1.05) saturate(1.1)`;
+  const b = (base) => (base * autoBright).toFixed(2);
+
+  switch (style) {
+    case "soft_daylight":
+      return `brightness(${b(1.04)}) contrast(1.05) saturate(1.12)`;
+    case "balanced_reel":
+      return `brightness(${b(1.02)}) contrast(1.08) saturate(1.16)`;
+    case "crisp_nature":
+      return `brightness(${b(1.02)}) contrast(1.12) saturate(1.22)`;
+    case "warm_sunset":
+      return `brightness(${b(1.02)}) contrast(1.07) saturate(1.18) sepia(0.12)`;
+    case "mild_cinema":
+      return `brightness(${b(0.99)}) contrast(1.1) saturate(0.95)`;
+    case "nature_green_sky":
+    default:
+      return `brightness(${b(1.03)}) contrast(1.08) saturate(1.18)`;
   }
-  if (style === "reel") {
-    return `brightness(${(1.02 * autoBright).toFixed(2)}) contrast(1.07) saturate(1.14)`;
-  }
-  if (style === "cinematic") {
-    return `brightness(${(0.99 * autoBright).toFixed(2)}) contrast(1.09) saturate(0.95)`;
-  }
-  return `brightness(${(1.03 * autoBright).toFixed(2)}) contrast(1.07) saturate(1.15)`;
 }
 
 function getTypedCaption(fullText, elapsedSec) {
@@ -254,27 +317,28 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
 function drawCaption(ctx, canvas, text, position) {
   if (!text) return;
   const isVertical = canvas.height > canvas.width;
-  const fontSize = isVertical ? 30 : 26;
-  const lineHeight = fontSize + 8;
-  const maxWidth = canvas.width - 120;
+  const scaleFactor = Math.min(canvas.width, canvas.height) / 540;
+  const fontSize = Math.round((isVertical ? 30 : 26) * Math.max(0.85, Math.min(1.6, scaleFactor)));
+  const lineHeight = Math.round(fontSize * 1.28);
+  const maxWidth = canvas.width - Math.round(canvas.width * 0.2);
 
   ctx.save();
   ctx.font = `700 ${fontSize}px sans-serif`;
   const lines = wrapText(ctx, text, maxWidth);
-  const padY = 12;
+  const padY = Math.round(fontSize * 0.4);
   const boxHeight = lines.length * lineHeight + padY * 2;
-  const margin = isVertical ? 110 : 64;
+  const margin = Math.round(canvas.height * (isVertical ? 0.11 : 0.12));
   const boxY = position === "top" ? margin : canvas.height - boxHeight - margin;
 
   let widest = 0;
   for (const line of lines) {
     widest = Math.max(widest, ctx.measureText(line).width);
   }
-  const boxWidth = Math.min(canvas.width - 68, widest + 44);
+  const boxWidth = Math.min(canvas.width - 48, widest + Math.round(fontSize * 1.4));
   const boxX = (canvas.width - boxWidth) / 2;
 
-  drawRoundedRect(ctx, boxX, boxY, boxWidth, boxHeight, 12);
-  ctx.fillStyle = "rgba(0, 0, 0, 0.56)";
+  drawRoundedRect(ctx, boxX, boxY, boxWidth, boxHeight, Math.round(fontSize * 0.4));
+  ctx.fillStyle = "rgba(0, 0, 0, 0.54)";
   ctx.fill();
 
   ctx.fillStyle = "#ffffff";
@@ -308,35 +372,67 @@ function drawVideoFrame(ctx, canvas, video, style, captionText, position) {
   drawCaption(ctx, canvas, captionText, position);
 }
 
-async function setupAudioTracks(canvasStream) {
-  if (!audioFile) return { stream: canvasStream, cleanup: () => {} };
-
+async function createAudioMixer(canvasStream) {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtx) return { stream: canvasStream, cleanup: () => {} };
+  if (!AudioCtx) {
+    return {
+      stream: canvasStream,
+      attachVideo: () => {},
+      setGain: () => {},
+      cleanup: () => {}
+    };
+  }
 
   const audioCtx = new AudioCtx();
-  const audioUrl = URL.createObjectURL(audioFile);
-  const audioEl = new Audio(audioUrl);
-  audioEl.loop = true;
-  audioEl.crossOrigin = "anonymous";
-
-  const source = audioCtx.createMediaElementSource(audioEl);
   const dest = audioCtx.createMediaStreamDestination();
-  source.connect(dest);
+  const masterGain = audioCtx.createGain();
+  masterGain.gain.value = getEffectiveGain();
+  masterGain.connect(dest);
 
-  const combinedTracks = [
+  const cleanups = [() => audioCtx.close().catch(() => {})];
+  const attachedVideos = new WeakSet();
+
+  const attachVideo = (videoEl) => {
+    if (!videoEl || attachedVideos.has(videoEl)) return;
+    try {
+      const src = audioCtx.createMediaElementSource(videoEl);
+      src.connect(masterGain);
+      attachedVideos.add(videoEl);
+    } catch (_) {
+      // কিছু ব্রাউজারে captureStream/CORS সীমাবদ্ধতা থাকলে নীরবে এড়িয়ে যায়
+    }
+  };
+
+  if (audioFile) {
+    const audioUrl = URL.createObjectURL(audioFile);
+    const audioEl = new Audio(audioUrl);
+    audioEl.loop = true;
+    audioEl.crossOrigin = "anonymous";
+    const bgSrc = audioCtx.createMediaElementSource(audioEl);
+    const bgGain = audioCtx.createGain();
+    bgGain.gain.value = 0.65;
+    bgSrc.connect(bgGain);
+    bgGain.connect(masterGain);
+    await audioEl.play().catch(() => {});
+    cleanups.push(() => {
+      audioEl.pause();
+      URL.revokeObjectURL(audioUrl);
+    });
+  }
+
+  const tracks = [
     ...canvasStream.getVideoTracks(),
     ...dest.stream.getAudioTracks()
   ];
 
-  await audioEl.play().catch(() => {});
-
   return {
-    stream: new MediaStream(combinedTracks),
+    stream: new MediaStream(tracks),
+    attachVideo,
+    setGain: (val) => {
+      masterGain.gain.value = val;
+    },
     cleanup: () => {
-      audioEl.pause();
-      URL.revokeObjectURL(audioUrl);
-      audioCtx.close().catch(() => {});
+      cleanups.forEach((fn) => fn());
     }
   };
 }
@@ -359,16 +455,15 @@ exportBtn.addEventListener("click", async () => {
   const captionText = (captionInput.value || "").trim() || buildHooks(topicText)[0];
   const position = captionPos.value;
   const style = styleSelect.value;
+  const { width, height, bitrate } = getResolution(ratioSelect.value, qualitySelect.value);
 
-  const isVertical = ratioSelect.value === "9:16";
   const canvas = document.createElement("canvas");
-  canvas.width = isVertical ? 540 : 960;
-  canvas.height = isVertical ? 960 : 540;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext("2d");
 
   const canvasStream = canvas.captureStream(24);
-  let audioSetup = { stream: canvasStream, cleanup: () => {} };
-
+  let mixer = null;
   let recorder = null;
   let mimeType = "";
   const chunks = [];
@@ -377,18 +472,26 @@ exportBtn.addEventListener("click", async () => {
   let startTime = 0;
   let recorderStarted = false;
   let lastFrameDataUrl = null;
-  statusText.textContent = "স্ট্যাটাস: প্রথম ফ্রেম প্রস্তুত হচ্ছে...";
+  statusText.textContent = `স্ট্যাটাস: ${height}p রেন্ডার শুরু হচ্ছে...`;
+
+  const gainSyncTimer = setInterval(() => {
+    if (mixer) mixer.setGain(getEffectiveGain());
+  }, 150);
 
   try {
-    audioSetup = await setupAudioTracks(canvasStream);
+    mixer = await createAudioMixer(canvasStream);
     mimeType = [
-      "video/webm;codecs=vp8,opus",
       "video/webm;codecs=vp9,opus",
+      "video/webm;codecs=vp8,opus",
       "video/webm;codecs=vp8",
       "video/webm"
     ].find((t) => MediaRecorder.isTypeSupported(t)) || "";
 
-    recorder = new MediaRecorder(audioSetup.stream, mimeType ? { mimeType } : undefined);
+    const options = {};
+    if (mimeType) options.mimeType = mimeType;
+    if (bitrate) options.videoBitsPerSecond = bitrate;
+
+    recorder = new MediaRecorder(mixer.stream, Object.keys(options).length ? options : undefined);
     recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
     stopped = new Promise((resolve) => { recorder.onstop = resolve; });
 
@@ -420,7 +523,7 @@ exportBtn.addEventListener("click", async () => {
           recorder.start(250);
           startTime = performance.now();
           recorderStarted = true;
-          statusText.textContent = "স্ট্যাটাস: রেন্ডার হচ্ছে...";
+          statusText.textContent = `স্ট্যাটাস: ${height}p রেন্ডার হচ্ছে...`;
         }
 
         await new Promise((resolve) => {
@@ -444,7 +547,7 @@ exportBtn.addEventListener("click", async () => {
             if (p < 1 && elapsedNow < limitSec) {
               requestAnimationFrame(step);
             } else {
-              lastFrameDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+              lastFrameDataUrl = canvas.toDataURL("image/jpeg", 0.8);
               resolve();
             }
           };
@@ -455,12 +558,15 @@ exportBtn.addEventListener("click", async () => {
         const vidUrl = URL.createObjectURL(item.file);
         const video = document.createElement("video");
         video.src = vidUrl;
-        video.muted = true;
+        video.muted = false;
+        video.volume = Math.min(1, getEffectiveGain());
         video.playsInline = true;
         await new Promise((res, rej) => {
           video.onloadedmetadata = res;
           video.onerror = rej;
         });
+
+        mixer.attachVideo(video);
 
         await new Promise((resolve) => {
           video.currentTime = 0;
@@ -472,16 +578,17 @@ exportBtn.addEventListener("click", async () => {
           recorder.start(250);
           startTime = performance.now();
           recorderStarted = true;
-          statusText.textContent = "স্ট্যাটাস: রেন্ডার হচ্ছে...";
+          statusText.textContent = `স্ট্যাটাস: ${height}p রেন্ডার হচ্ছে...`;
         }
 
-        await video.play();
+        await video.play().catch(() => {});
         await new Promise((resolve) => {
           const draw = () => {
             const elapsedNow = (performance.now() - startTime) / 1000;
+            video.volume = Math.min(1, getEffectiveGain());
             if (video.paused || video.ended || elapsedNow >= limitSec) {
               video.pause();
-              lastFrameDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+              lastFrameDataUrl = canvas.toDataURL("image/jpeg", 0.8);
               resolve();
               return;
             }
@@ -529,26 +636,25 @@ exportBtn.addEventListener("click", async () => {
     const downloadUrl = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = downloadUrl;
-    a.download = `cutline-${durationMode.value}s-${ratioSelect.value.replace(":", "x")}.webm`;
+    a.download = `cutline-${qualitySelect.value}-${height}p-${ratioSelect.value.replace(":", "x")}.webm`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(downloadUrl), 2000);
 
-    statusText.textContent = audioFile
-      ? "স্ট্যাটাস: ন্যাচারাল কালার ও অডিওসহ ভিডিও ডাউনলোড শুরু হয়েছে।"
-      : "স্ট্যাটাস: ন্যাচারাল কালারসহ ভিডিও ডাউনলোড শুরু হয়েছে।";
+    statusText.textContent = `স্ট্যাটাস: ${height}p ভিডিও ডাউনলোড শুরু হয়েছে।`;
   } catch (err) {
     console.error(err);
-    statusText.textContent = "স্ট্যাটাস: রেন্ডারে সমস্যা হয়েছে। ছোট ফাইল দিয়ে চেষ্টা করুন।";
+    statusText.textContent = "স্ট্যাটাস: রেন্ডারে সমস্যা হয়েছে। Low/Medium কোয়ালিটি দিয়ে চেষ্টা করুন।";
   } finally {
-    audioSetup.cleanup();
+    clearInterval(gainSyncTimer);
+    if (mixer) mixer.cleanup();
     isExporting = false;
     exportBtn.disabled = false;
   }
 });
 
-const savedRaw = localStorage.getItem("cutline_draft_v5");
+const savedRaw = localStorage.getItem("cutline_draft_v6");
 if (savedRaw) {
   try {
     const saved = JSON.parse(savedRaw);
@@ -556,10 +662,15 @@ if (savedRaw) {
     if (saved.caption) captionInput.value = saved.caption;
     if (saved.captionPos) captionPos.value = saved.captionPos;
     if (saved.durationMode) durationMode.value = saved.durationMode;
+    if (saved.quality) qualitySelect.value = saved.quality;
     if (saved.style) styleSelect.value = saved.style;
     if (saved.ratio) ratioSelect.value = saved.ratio;
+    if (typeof saved.volume === "number") volumeSlider.value = String(saved.volume);
+    if (typeof saved.muted === "boolean") isMuted = saved.muted;
     statusText.textContent = "স্ট্যাটাস: আগের ড্রাফট লোড হয়েছে।";
   } catch (e) { console.error(e); }
 }
+
+updateVolumeUI();
 renderClips();
 renderAudio();
