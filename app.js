@@ -95,6 +95,16 @@ function getFilterByStyle(style) {
   return "none";
 }
 
+function getTypedCaption(fullText, elapsedSec) {
+  if (!fullText) return "";
+  const chars = Array.from(fullText);
+  const typingSpeedPerSec = 14; // প্রতি সেকেন্ডে আনুমানিক ১৪টি অক্ষর
+  const visibleCount = Math.min(chars.length, Math.max(1, Math.floor(elapsedSec * typingSpeedPerSec)));
+  const typed = chars.slice(0, visibleCount).join("");
+  const showCursor = visibleCount < chars.length && Math.floor(elapsedSec * 4) % 2 === 0;
+  return showCursor ? `${typed}|` : typed;
+}
+
 function drawCaption(ctx, canvas, text) {
   if (!text) return;
   const fontSize = canvas.height > canvas.width ? 42 : 36;
@@ -112,6 +122,23 @@ function drawCaption(ctx, canvas, text) {
   ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
   ctx.fillStyle = "#ffffff";
   ctx.fillText(text, canvas.width / 2, boxY + boxHeight / 2, maxWidth - 24);
+}
+
+function drawVideoFrame(ctx, canvas, video, filterCss, captionText) {
+  ctx.filter = "none";
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const vw = video.videoWidth || canvas.width;
+  const vh = video.videoHeight || canvas.height;
+  const scale = Math.min(canvas.width / vw, canvas.height / vh);
+  const dw = vw * scale;
+  const dh = vh * scale;
+
+  ctx.filter = filterCss;
+  ctx.drawImage(video, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+  ctx.filter = "none";
+  drawCaption(ctx, canvas, captionText);
 }
 
 exportBtn.addEventListener("click", async () => {
@@ -146,14 +173,14 @@ exportBtn.addEventListener("click", async () => {
   recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
   const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
 
-  const startTime = performance.now();
-  recorder.start();
-  statusText.textContent = "স্ট্যাটাস: প্রমো ভিডিও রেন্ডার হচ্ছে...";
+  let startTime = 0;
+  let recorderStarted = false;
+  statusText.textContent = "স্ট্যাটাস: প্রথম ফ্রেম প্রস্তুত হচ্ছে...";
 
   try {
     for (const item of mediaItems) {
-      const elapsed = (performance.now() - startTime) / 1000;
-      if (elapsed >= limitSec) break;
+      const elapsedBefore = recorderStarted ? (performance.now() - startTime) / 1000 : 0;
+      if (elapsedBefore >= limitSec) break;
 
       if (item.type === "image") {
         const imgUrl = URL.createObjectURL(item.file);
@@ -162,13 +189,33 @@ exportBtn.addEventListener("click", async () => {
         await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
 
         const segStart = performance.now();
-        const segDuration = Math.min(3.5, limitSec - elapsed);
+        const segDuration = Math.min(3.5, limitSec - elapsedBefore);
+
+        // প্রথম ফ্রেম আঁকার পর রেকর্ডার শুরু
+        const p0 = 0;
+        const zoom0 = 1;
+        ctx.filter = "none";
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const scale0 = Math.min(canvas.width / img.width, canvas.height / img.height) * zoom0;
+        ctx.filter = filterCss;
+        ctx.drawImage(img, (canvas.width - img.width * scale0) / 2, (canvas.height - img.height * scale0) / 2, img.width * scale0, img.height * scale0);
+        ctx.filter = "none";
+        drawCaption(ctx, canvas, getTypedCaption(captionText, 0));
+
+        if (!recorderStarted) {
+          recorder.start();
+          startTime = performance.now();
+          recorderStarted = true;
+          statusText.textContent = "স্ট্যাটাস: প্রমো ভিডিও রেন্ডার হচ্ছে...";
+        }
 
         await new Promise((resolve) => {
           const step = () => {
             const now = performance.now();
             const p = Math.min(1, (now - segStart) / (segDuration * 1000));
             const zoom = 1 + p * 0.14;
+            const elapsedNow = (now - startTime) / 1000;
 
             ctx.filter = "none";
             ctx.fillStyle = "#000000";
@@ -180,15 +227,15 @@ exportBtn.addEventListener("click", async () => {
             ctx.filter = filterCss;
             ctx.drawImage(img, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
             ctx.filter = "none";
-            drawCaption(ctx, canvas, captionText);
+            drawCaption(ctx, canvas, getTypedCaption(captionText, elapsedNow));
 
-            if (p < 1 && (now - startTime) / 1000 < limitSec) {
+            if (p < 1 && elapsedNow < limitSec) {
               requestAnimationFrame(step);
             } else {
               resolve();
             }
           };
-          step();
+          requestAnimationFrame(step);
         });
         URL.revokeObjectURL(imgUrl);
       } else {
@@ -197,7 +244,24 @@ exportBtn.addEventListener("click", async () => {
         video.src = vidUrl;
         video.muted = true;
         video.playsInline = true;
-        await new Promise((res, rej) => { video.onloadedmetadata = res; video.onerror = rej; });
+        await new Promise((res, rej) => {
+          video.onloadedmetadata = res;
+          video.onerror = rej;
+        });
+
+        // প্রথম ফ্রেম ক্যানভাসে এঁকে নেওয়া (কালো স্ক্রিন এড়াতে)
+        await new Promise((resolve) => {
+          video.currentTime = 0;
+          video.onseeked = resolve;
+        });
+        drawVideoFrame(ctx, canvas, video, filterCss, getTypedCaption(captionText, 0));
+
+        if (!recorderStarted) {
+          recorder.start();
+          startTime = performance.now();
+          recorderStarted = true;
+          statusText.textContent = "স্ট্যাটাস: প্রমো ভিডিও রেন্ডার হচ্ছে...";
+        }
 
         await video.play();
         await new Promise((resolve) => {
@@ -208,30 +272,19 @@ exportBtn.addEventListener("click", async () => {
               resolve();
               return;
             }
-            ctx.filter = "none";
-            ctx.fillStyle = "#000000";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            const vw = video.videoWidth || canvas.width;
-            const vh = video.videoHeight || canvas.height;
-            const scale = Math.min(canvas.width / vw, canvas.height / vh);
-            const dw = vw * scale;
-            const dh = vh * scale;
-            ctx.filter = filterCss;
-            ctx.drawImage(video, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
-            ctx.filter = "none";
-            drawCaption(ctx, canvas, captionText);
-
+            drawVideoFrame(ctx, canvas, video, filterCss, getTypedCaption(captionText, elapsedNow));
             requestAnimationFrame(draw);
           };
-          draw();
+          requestAnimationFrame(draw);
         });
         URL.revokeObjectURL(vidUrl);
       }
     }
 
-    recorder.stop();
-    await stopped;
+    if (recorderStarted) {
+      recorder.stop();
+      await stopped;
+    }
 
     const blob = new Blob(chunks, { type: mimeType || "video/webm" });
     const downloadUrl = URL.createObjectURL(blob);
@@ -243,7 +296,7 @@ exportBtn.addEventListener("click", async () => {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(downloadUrl), 2000);
 
-    statusText.textContent = "স্ট্যাটাস: প্রমো ভিডিও ডাউনলোড শুরু হয়েছে।";
+    statusText.textContent = "স্ট্যাটাস: টাইপিং ক্যাপশনসহ ভিডিও ডাউনলোড শুরু হয়েছে।";
   } catch (err) {
     console.error(err);
     statusText.textContent = "স্ট্যাটাস: রেন্ডারে সমস্যা হয়েছে। ছোট ফাইল দিয়ে চেষ্টা করুন।";
