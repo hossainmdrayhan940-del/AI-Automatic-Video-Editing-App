@@ -106,7 +106,7 @@ function getTypedCaption(fullText, elapsedSec) {
 }
 
 function wrapText(ctx, text, maxWidth) {
-  const words = text.split(" ");
+  const words = text.split(/\s+/).filter(Boolean);
   const lines = [];
   let current = "";
   for (const word of words) {
@@ -168,34 +168,7 @@ function drawCaption(ctx, canvas, text) {
   ctx.restore();
 }
 
-function drawEndCta(ctx, canvas, topic) {
-  const isVertical = canvas.height > canvas.width;
-  const cardW = Math.min(canvas.width - 80, 560);
-  const cardH = isVertical ? 170 : 140;
-  const x = (canvas.width - cardW) / 2;
-  const y = (canvas.height - cardH) / 2;
-  const label = (topic || "এই অফারটি").trim();
-
-  ctx.save();
-  drawRoundedRect(ctx, x, y, cardW, cardH, 20);
-  ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
-  ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = "#38bdf8";
-  ctx.stroke();
-
-  ctx.fillStyle = "#38bdf8";
-  ctx.font = "700 24px sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("Save & Share", canvas.width / 2, y + 48);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "700 30px sans-serif";
-  ctx.fillText(`${label} — বিস্তারিত জানতে কমেন্ট করুন`, canvas.width / 2, y + 104, cardW - 36);
-  ctx.restore();
-}
-
-function drawVideoFrame(ctx, canvas, video, filterCss, captionText, showCta, topicText) {
+function drawVideoFrame(ctx, canvas, video, filterCss, captionText) {
   ctx.save();
   ctx.fillStyle = "#000000";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -211,7 +184,6 @@ function drawVideoFrame(ctx, canvas, video, filterCss, captionText, showCta, top
   ctx.restore();
 
   drawCaption(ctx, canvas, captionText);
-  if (showCta) drawEndCta(ctx, canvas, topicText);
 }
 
 exportBtn.addEventListener("click", async () => {
@@ -257,8 +229,6 @@ exportBtn.addEventListener("click", async () => {
       const elapsedBefore = recorderStarted ? (performance.now() - startTime) / 1000 : 0;
       if (elapsedBefore >= limitSec) break;
 
-      const isLastItem = i === mediaItems.length - 1;
-
       if (item.type === "image") {
         const imgUrl = URL.createObjectURL(item.file);
         const img = new Image();
@@ -280,7 +250,7 @@ exportBtn.addEventListener("click", async () => {
           recorder.start(250);
           startTime = performance.now();
           recorderStarted = true;
-          statusText.textContent = "স্ট্যাটাস: CTA ও টাইপিং ক্যাপশনসহ রেন্ডার হচ্ছে...";
+          statusText.textContent = "স্ট্যাটাস: টাইপিং ক্যাপশনসহ রেন্ডার হচ্ছে...";
         }
 
         await new Promise((resolve) => {
@@ -299,7 +269,6 @@ exportBtn.addEventListener("click", async () => {
             ctx.drawImage(img, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
             ctx.filter = "none";
             drawCaption(ctx, canvas, getTypedCaption(captionText, elapsedNow));
-            if (isLastItem && p > 0.65) drawEndCta(ctx, canvas, topicText);
 
             if (p < 1 && elapsedNow < limitSec) {
               requestAnimationFrame(step);
@@ -325,13 +294,13 @@ exportBtn.addEventListener("click", async () => {
           video.currentTime = 0;
           video.onseeked = resolve;
         });
-        drawVideoFrame(ctx, canvas, video, filterCss, getTypedCaption(captionText, 0), false, topicText);
+        drawVideoFrame(ctx, canvas, video, filterCss, getTypedCaption(captionText, 0));
 
         if (!recorderStarted) {
           recorder.start(250);
           startTime = performance.now();
           recorderStarted = true;
-          statusText.textContent = "স্ট্যাটাস: CTA ও টাইপিং ক্যাপশনসহ রেন্ডার হচ্ছে...";
+          statusText.textContent = "স্ট্যাটাস: টাইপিং ক্যাপশনসহ রেন্ডার হচ্ছে...";
         }
 
         await video.play();
@@ -343,8 +312,7 @@ exportBtn.addEventListener("click", async () => {
               resolve();
               return;
             }
-            const nearEnd = isLastItem && video.duration && video.currentTime >= video.duration - 1.8;
-            drawVideoFrame(ctx, canvas, video, filterCss, getTypedCaption(captionText, elapsedNow), nearEnd, topicText);
+            drawVideoFrame(ctx, canvas, video, filterCss, getTypedCaption(captionText, elapsedNow));
             requestAnimationFrame(draw);
           };
           requestAnimationFrame(draw);
@@ -368,7 +336,7 @@ exportBtn.addEventListener("click", async () => {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(downloadUrl), 2000);
 
-    statusText.textContent = "স্ট্যাটাস: Save & Share কার্ডসহ ভিডিও ডাউনলোড শুরু হয়েছে।";
+    statusText.textContent = "স্ট্যাটাস: CTA ছাড়া ভিডিও ডাউনলোড শুরু হয়েছে।";
   } catch (err) {
     console.error(err);
     statusText.textContent = "স্ট্যাটাস: রেন্ডারে সমস্যা হয়েছে। ছোট ফাইল দিয়ে চেষ্টা করুন।";
