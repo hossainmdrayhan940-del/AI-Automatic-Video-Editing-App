@@ -20,6 +20,11 @@ let audioFile = null;
 let isExporting = false;
 let hookIndex = 0;
 
+const sampleCanvas = document.createElement("canvas");
+sampleCanvas.width = 32;
+sampleCanvas.height = 32;
+const sampleCtx = sampleCanvas.getContext("2d", { willReadFrequently: true });
+
 function formatDuration(seconds) {
   if (!Number.isFinite(seconds)) return "00:00";
   const mins = Math.floor(seconds / 60);
@@ -168,15 +173,46 @@ saveDraftBtn.addEventListener("click", () => {
     ratio: ratioSelect.value,
     savedAt: new Date().toISOString()
   };
-  localStorage.setItem("cutline_draft_v3", JSON.stringify(draft));
+  localStorage.setItem("cutline_draft_v4", JSON.stringify(draft));
   statusText.textContent = "স্ট্যাটাস: ড্রাফট সেভ হয়েছে।";
 });
 
-function getFilterByStyle(style) {
-  if (style === "promo") return "contrast(1.12) saturate(1.22) brightness(1.05)";
-  if (style === "cinematic") return "contrast(1.15) saturate(0.9)";
-  if (style === "reel") return "contrast(1.08) saturate(1.15)";
-  return "none";
+function estimateAutoBrightness(source) {
+  if (!sampleCtx) return 1.05;
+  try {
+    sampleCtx.clearRect(0, 0, 32, 32);
+    sampleCtx.drawImage(source, 0, 0, 32, 32);
+    const data = sampleCtx.getImageData(0, 0, 32, 32).data;
+    let sum = 0;
+    let count = 0;
+    for (let i = 0; i < data.length; i += 16) {
+      const lum = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+      sum += lum;
+      count += 1;
+    }
+    const avg = count ? sum / count : 128;
+    if (avg < 55) return 1.32;
+    if (avg < 85) return 1.2;
+    if (avg < 115) return 1.1;
+    if (avg > 195) return 0.96;
+    return 1.04;
+  } catch (_) {
+    return 1.06;
+  }
+}
+
+function getNaturalFilter(style, source) {
+  const autoBright = estimateAutoBrightness(source);
+  if (style === "vlog") {
+    return `brightness(${(1.06 * autoBright).toFixed(2)}) contrast(1.06) saturate(1.12)`;
+  }
+  if (style === "reel") {
+    return `brightness(${(1.04 * autoBright).toFixed(2)}) contrast(1.08) saturate(1.16)`;
+  }
+  if (style === "cinematic") {
+    return `brightness(${(1.0 * autoBright).toFixed(2)}) contrast(1.1) saturate(0.96)`;
+  }
+  return `brightness(${(1.05 * autoBright).toFixed(2)}) contrast(1.08) saturate(1.18)`;
 }
 
 function getTypedCaption(fullText, elapsedSec) {
@@ -216,6 +252,23 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+function drawNatureTint(ctx, canvas) {
+  ctx.save();
+  // ন্যাচারাল আকাশ (ওপরে হালকা নীল) ও গাছের সবুজের ভারসাম্য বজায় রাখতে সূক্ষ্ম গ্রেডিয়েন্ট
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height * 0.45);
+  skyGrad.addColorStop(0, "rgba(56, 189, 248, 0.08)");
+  skyGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height * 0.45);
+
+  const grassGrad = ctx.createLinearGradient(0, canvas.height * 0.55, 0, canvas.height);
+  grassGrad.addColorStop(0, "rgba(34, 197, 94, 0)");
+  grassGrad.addColorStop(1, "rgba(22, 163, 74, 0.07)");
+  ctx.fillStyle = grassGrad;
+  ctx.fillRect(0, canvas.height * 0.55, canvas.width, canvas.height * 0.45);
+  ctx.restore();
+}
+
 function drawCaption(ctx, canvas, text, position) {
   if (!text) return;
   const isVertical = canvas.height > canvas.width;
@@ -239,7 +292,7 @@ function drawCaption(ctx, canvas, text, position) {
   const boxX = (canvas.width - boxWidth) / 2;
 
   drawRoundedRect(ctx, boxX, boxY, boxWidth, boxHeight, 14);
-  ctx.fillStyle = "rgba(0, 0, 0, 0.78)";
+  ctx.fillStyle = "rgba(0, 0, 0, 0.76)";
   ctx.fill();
 
   ctx.fillStyle = "#ffffff";
@@ -252,8 +305,10 @@ function drawCaption(ctx, canvas, text, position) {
   ctx.restore();
 }
 
-function drawVideoFrame(ctx, canvas, video, filterCss, captionText, position) {
+function drawVideoFrame(ctx, canvas, video, style, captionText, position) {
+  const filterCss = getNaturalFilter(style, video);
   ctx.save();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#000000";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -265,6 +320,8 @@ function drawVideoFrame(ctx, canvas, video, filterCss, captionText, position) {
 
   ctx.filter = filterCss;
   ctx.drawImage(video, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+  ctx.filter = "none";
+  drawNatureTint(ctx, canvas);
   ctx.restore();
 
   drawCaption(ctx, canvas, captionText, position);
@@ -320,7 +377,7 @@ exportBtn.addEventListener("click", async () => {
   const topicText = (topicInput.value || "").trim();
   const captionText = (captionInput.value || "").trim() || buildHooks(topicText)[0];
   const position = captionPos.value;
-  const filterCss = getFilterByStyle(styleSelect.value);
+  const style = styleSelect.value;
 
   const isVertical = ratioSelect.value === "9:16";
   const canvas = document.createElement("canvas");
@@ -338,7 +395,7 @@ exportBtn.addEventListener("click", async () => {
 
   let startTime = 0;
   let recorderStarted = false;
-  let lastFrameSnapshot = null;
+  let lastFrameDataUrl = null;
   statusText.textContent = "স্ট্যাটাস: প্রথম ফ্রেম প্রস্তুত হচ্ছে...";
 
   try {
@@ -367,13 +424,16 @@ exportBtn.addEventListener("click", async () => {
 
         const segStart = performance.now();
         const segDuration = Math.min(4, limitSec - elapsedBefore);
+        const filterCss = getNaturalFilter(style, img);
 
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.fillStyle = "#000000";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         const scale0 = Math.min(canvas.width / img.width, canvas.height / img.height);
         ctx.filter = filterCss;
         ctx.drawImage(img, (canvas.width - img.width * scale0) / 2, (canvas.height - img.height * scale0) / 2, img.width * scale0, img.height * scale0);
         ctx.filter = "none";
+        drawNatureTint(ctx, canvas);
         drawCaption(ctx, canvas, getTypedCaption(captionText, 0), position);
 
         if (!recorderStarted) {
@@ -387,9 +447,10 @@ exportBtn.addEventListener("click", async () => {
           const step = () => {
             const now = performance.now();
             const p = Math.min(1, (now - segStart) / (segDuration * 1000));
-            const zoom = 1 + p * 0.14;
+            const zoom = 1 + p * 0.1;
             const elapsedNow = (now - startTime) / 1000;
 
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.fillStyle = "#000000";
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             const scale = Math.min(canvas.width / img.width, canvas.height / img.height) * zoom;
@@ -398,12 +459,13 @@ exportBtn.addEventListener("click", async () => {
             ctx.filter = filterCss;
             ctx.drawImage(img, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
             ctx.filter = "none";
+            drawNatureTint(ctx, canvas);
             drawCaption(ctx, canvas, getTypedCaption(captionText, elapsedNow), position);
-            lastFrameSnapshot = { type: "image", img };
 
             if (p < 1 && elapsedNow < limitSec) {
               requestAnimationFrame(step);
             } else {
+              lastFrameDataUrl = canvas.toDataURL("image/jpeg", 0.72);
               resolve();
             }
           };
@@ -425,7 +487,7 @@ exportBtn.addEventListener("click", async () => {
           video.currentTime = 0;
           video.onseeked = resolve;
         });
-        drawVideoFrame(ctx, canvas, video, filterCss, getTypedCaption(captionText, 0), position);
+        drawVideoFrame(ctx, canvas, video, style, getTypedCaption(captionText, 0), position);
 
         if (!recorderStarted) {
           recorder.start(250);
@@ -440,10 +502,11 @@ exportBtn.addEventListener("click", async () => {
             const elapsedNow = (performance.now() - startTime) / 1000;
             if (video.paused || video.ended || elapsedNow >= limitSec) {
               video.pause();
+              lastFrameDataUrl = canvas.toDataURL("image/jpeg", 0.72);
               resolve();
               return;
             }
-            drawVideoFrame(ctx, canvas, video, filterCss, getTypedCaption(captionText, elapsedNow), position);
+            drawVideoFrame(ctx, canvas, video, style, getTypedCaption(captionText, elapsedNow), position);
             requestAnimationFrame(draw);
           };
           requestAnimationFrame(draw);
@@ -452,10 +515,15 @@ exportBtn.addEventListener("click", async () => {
       }
     }
 
-    if (recorderStarted && Number.isFinite(limitSec)) {
+    // ক্লিপ আগে শেষ হলে কালো স্ক্রিনের বদলে শেষ ফ্রেম ধরে রাখা
+    if (recorderStarted && Number.isFinite(limitSec) && lastFrameDataUrl) {
       const remaining = limitSec - (performance.now() - startTime) / 1000;
-      if (remaining > 0.3 && remaining <= 12) {
-        const holdUntil = performance.now() + Math.min(remaining, 6) * 1000;
+      if (remaining > 0.3 && remaining <= 10) {
+        const holdImg = new Image();
+        holdImg.src = lastFrameDataUrl;
+        await new Promise((res) => { holdImg.onload = res; holdImg.onerror = res; });
+
+        const holdUntil = performance.now() + Math.min(remaining, 5) * 1000;
         await new Promise((resolve) => {
           const hold = () => {
             const now = performance.now();
@@ -464,17 +532,8 @@ exportBtn.addEventListener("click", async () => {
               resolve();
               return;
             }
-            ctx.fillStyle = "#000000";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            if (lastFrameSnapshot && lastFrameSnapshot.type === "image") {
-              const img = lastFrameSnapshot.img;
-              const scale = Math.min(canvas.width / img.width, canvas.height / img.height) * 1.14;
-              const dw = img.width * scale;
-              const dh = img.height * scale;
-              ctx.filter = filterCss;
-              ctx.drawImage(img, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
-              ctx.filter = "none";
-            }
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(holdImg, 0, 0, canvas.width, canvas.height);
             drawCaption(ctx, canvas, getTypedCaption(captionText, elapsedNow), position);
             requestAnimationFrame(hold);
           };
@@ -499,8 +558,8 @@ exportBtn.addEventListener("click", async () => {
     setTimeout(() => URL.revokeObjectURL(downloadUrl), 2000);
 
     statusText.textContent = audioFile
-      ? "স্ট্যাটাস: অডিও ও ক্যাপশনসহ ভিডিও ডাউনলোড শুরু হয়েছে।"
-      : "স্ট্যাটাস: ভিডিও ডাউনলোড শুরু হয়েছে।";
+      ? "স্ট্যাটাস: ন্যাচারাল কালার ও অডিওসহ ভিডিও ডাউনলোড শুরু হয়েছে।"
+      : "স্ট্যাটাস: ন্যাচারাল কালারসহ ভিডিও ডাউনলোড শুরু হয়েছে।";
   } catch (err) {
     console.error(err);
     statusText.textContent = "স্ট্যাটাস: রেন্ডারে সমস্যা হয়েছে। ছোট ফাইল দিয়ে চেষ্টা করুন।";
@@ -511,7 +570,7 @@ exportBtn.addEventListener("click", async () => {
   }
 });
 
-const savedRaw = localStorage.getItem("cutline_draft_v3");
+const savedRaw = localStorage.getItem("cutline_draft_v4");
 if (savedRaw) {
   try {
     const saved = JSON.parse(savedRaw);
