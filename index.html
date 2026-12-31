@@ -10,13 +10,19 @@
   <main class="app">
     <header class="app-header">
       <h1>AI Video Editing App</h1>
-      <p class="subtitle">Cutline MVP — Hook, Promo Mode & Export</p>
+      <p class="subtitle">Cutline MVP — Hook, Promo Mode, Audio & Export</p>
     </header>
 
     <section class="card">
       <label for="videoInput" class="label">ভিডিও বা ছবি যুক্ত করুন</label>
       <input id="videoInput" type="file" accept="video/*,image/*" multiple />
       <div id="clipList" class="clip-list"></div>
+    </section>
+
+    <section class="card">
+      <label for="audioInput" class="label">অডিও / মিউজিক ফাইল (ঐচ্ছিক)</label>
+      <input id="audioInput" type="file" accept="audio/*" />
+      <div id="audioName" class="clip-item">কোনো অডিও সিলেক্ট করা হয়নি (সাউন্ড ছাড়া রেন্ডার হবে)।</div>
     </section>
 
     <section class="card">
@@ -29,6 +35,12 @@
 
       <label for="captionInput" class="label">হুক / ক্যাপশন টেক্সট</label>
       <input id="captionInput" type="text" placeholder="এখানে হুক বা ক্যাপশন আসবে" />
+
+      <label for="captionPos" class="label">ক্যাপশনের জায়গা</label>
+      <select id="captionPos">
+        <option value="bottom">নিচে (Bottom)</option>
+        <option value="top">ওপরে (Top)</option>
+      </select>
     </section>
 
     <section class="card">
