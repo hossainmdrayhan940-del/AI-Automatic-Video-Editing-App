@@ -1,8 +1,11 @@
 const videoInput = document.getElementById("videoInput");
 const clipList = document.getElementById("clipList");
+const audioInput = document.getElementById("audioInput");
+const audioName = document.getElementById("audioName");
 const topicInput = document.getElementById("topicInput");
 const generateHookBtn = document.getElementById("generateHookBtn");
 const captionInput = document.getElementById("captionInput");
+const captionPos = document.getElementById("captionPos");
 const durationMode = document.getElementById("durationMode");
 const styleSelect = document.getElementById("styleSelect");
 const ratioSelect = document.getElementById("ratioSelect");
@@ -11,6 +14,7 @@ const exportBtn = document.getElementById("exportBtn");
 const statusText = document.getElementById("statusText");
 
 let mediaItems = [];
+let audioFile = null;
 let isExporting = false;
 let hookIndex = 0;
 
@@ -52,6 +56,14 @@ generateHookBtn.addEventListener("click", () => {
   statusText.textContent = "স্ট্যাটাস: নতুন হুক তৈরি হয়েছে।";
 });
 
+audioInput.addEventListener("change", (event) => {
+  const file = (event.target.files && event.target.files[0]) || null;
+  audioFile = file;
+  audioName.textContent = file
+    ? `অডিও যুক্ত হয়েছে: ${file.name}`
+    : "কোনো অডিও সিলেক্ট করা হয়নি (সাউন্ড ছাড়া রেন্ডার হবে)।";
+});
+
 videoInput.addEventListener("change", async (event) => {
   const files = Array.from(event.target.files || []);
   mediaItems = [];
@@ -79,12 +91,13 @@ saveDraftBtn.addEventListener("click", () => {
   const draft = {
     topic: topicInput.value.trim(),
     caption: captionInput.value.trim(),
+    captionPos: captionPos.value,
     durationMode: durationMode.value,
     style: styleSelect.value,
     ratio: ratioSelect.value,
     savedAt: new Date().toISOString()
   };
-  localStorage.setItem("cutline_draft_v2", JSON.stringify(draft));
+  localStorage.setItem("cutline_draft_v3", JSON.stringify(draft));
   statusText.textContent = "স্ট্যাটাস: ড্রাফট সেভ হয়েছে।";
 });
 
@@ -132,7 +145,7 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function drawCaption(ctx, canvas, text) {
+function drawCaption(ctx, canvas, text, position) {
   if (!text) return;
   const isVertical = canvas.height > canvas.width;
   const fontSize = isVertical ? 34 : 30;
@@ -144,8 +157,8 @@ function drawCaption(ctx, canvas, text) {
   const lines = wrapText(ctx, text, maxWidth);
   const padY = 18;
   const boxHeight = lines.length * lineHeight + padY * 2;
-  const bottomMargin = isVertical ? 140 : 88;
-  const boxY = canvas.height - boxHeight - bottomMargin;
+  const margin = isVertical ? 120 : 72;
+  const boxY = position === "top" ? margin : canvas.height - boxHeight - margin;
 
   let widest = 0;
   for (const line of lines) {
@@ -168,7 +181,7 @@ function drawCaption(ctx, canvas, text) {
   ctx.restore();
 }
 
-function drawVideoFrame(ctx, canvas, video, filterCss, captionText) {
+function drawVideoFrame(ctx, canvas, video, filterCss, captionText, position) {
   ctx.save();
   ctx.fillStyle = "#000000";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -183,7 +196,40 @@ function drawVideoFrame(ctx, canvas, video, filterCss, captionText) {
   ctx.drawImage(video, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
   ctx.restore();
 
-  drawCaption(ctx, canvas, captionText);
+  drawCaption(ctx, canvas, captionText, position);
+}
+
+async function setupAudioTracks(canvasStream) {
+  if (!audioFile) return { stream: canvasStream, cleanup: () => {} };
+
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return { stream: canvasStream, cleanup: () => {} };
+
+  const audioCtx = new AudioCtx();
+  const audioUrl = URL.createObjectURL(audioFile);
+  const audioEl = new Audio(audioUrl);
+  audioEl.loop = true;
+  audioEl.crossOrigin = "anonymous";
+
+  const source = audioCtx.createMediaElementSource(audioEl);
+  const dest = audioCtx.createMediaStreamDestination();
+  source.connect(dest);
+
+  const combinedTracks = [
+    ...canvasStream.getVideoTracks(),
+    ...dest.stream.getAudioTracks()
+  ];
+
+  await audioEl.play().catch(() => {});
+
+  return {
+    stream: new MediaStream(combinedTracks),
+    cleanup: () => {
+      audioEl.pause();
+      URL.revokeObjectURL(audioUrl);
+      audioCtx.close().catch(() => {});
+    }
+  };
 }
 
 exportBtn.addEventListener("click", async () => {
@@ -202,6 +248,7 @@ exportBtn.addEventListener("click", async () => {
   const limitSec = durationMode.value === "full" ? Infinity : Number(durationMode.value);
   const topicText = (topicInput.value || "").trim();
   const captionText = (captionInput.value || "").trim() || buildHooks(topicText)[0];
+  const position = captionPos.value;
   const filterCss = getFilterByStyle(styleSelect.value);
 
   const isVertical = ratioSelect.value === "9:16";
@@ -210,20 +257,32 @@ exportBtn.addEventListener("click", async () => {
   canvas.height = isVertical ? 960 : 540;
   const ctx = canvas.getContext("2d");
 
-  const stream = canvas.captureStream(24);
-  const mimeType = ["video/webm;codecs=vp8", "video/webm"]
-    .find((t) => MediaRecorder.isTypeSupported(t)) || "";
-  const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+  const canvasStream = canvas.captureStream(24);
+  let audioSetup = { stream: canvasStream, cleanup: () => {} };
 
+  let recorder = null;
+  let mimeType = "";
   const chunks = [];
-  recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-  const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
+  let stopped = Promise.resolve();
 
   let startTime = 0;
   let recorderStarted = false;
+  let lastFrameSnapshot = null;
   statusText.textContent = "স্ট্যাটাস: প্রথম ফ্রেম প্রস্তুত হচ্ছে...";
 
   try {
+    audioSetup = await setupAudioTracks(canvasStream);
+    mimeType = [
+      "video/webm;codecs=vp8,opus",
+      "video/webm;codecs=vp9,opus",
+      "video/webm;codecs=vp8",
+      "video/webm"
+    ].find((t) => MediaRecorder.isTypeSupported(t)) || "";
+
+    recorder = new MediaRecorder(audioSetup.stream, mimeType ? { mimeType } : undefined);
+    recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+    stopped = new Promise((resolve) => { recorder.onstop = resolve; });
+
     for (let i = 0; i < mediaItems.length; i += 1) {
       const item = mediaItems[i];
       const elapsedBefore = recorderStarted ? (performance.now() - startTime) / 1000 : 0;
@@ -236,7 +295,7 @@ exportBtn.addEventListener("click", async () => {
         await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
 
         const segStart = performance.now();
-        const segDuration = Math.min(3.5, limitSec - elapsedBefore);
+        const segDuration = Math.min(4, limitSec - elapsedBefore);
 
         ctx.fillStyle = "#000000";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -244,13 +303,13 @@ exportBtn.addEventListener("click", async () => {
         ctx.filter = filterCss;
         ctx.drawImage(img, (canvas.width - img.width * scale0) / 2, (canvas.height - img.height * scale0) / 2, img.width * scale0, img.height * scale0);
         ctx.filter = "none";
-        drawCaption(ctx, canvas, getTypedCaption(captionText, 0));
+        drawCaption(ctx, canvas, getTypedCaption(captionText, 0), position);
 
         if (!recorderStarted) {
           recorder.start(250);
           startTime = performance.now();
           recorderStarted = true;
-          statusText.textContent = "স্ট্যাটাস: টাইপিং ক্যাপশনসহ রেন্ডার হচ্ছে...";
+          statusText.textContent = "স্ট্যাটাস: রেন্ডার হচ্ছে...";
         }
 
         await new Promise((resolve) => {
@@ -268,7 +327,8 @@ exportBtn.addEventListener("click", async () => {
             ctx.filter = filterCss;
             ctx.drawImage(img, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
             ctx.filter = "none";
-            drawCaption(ctx, canvas, getTypedCaption(captionText, elapsedNow));
+            drawCaption(ctx, canvas, getTypedCaption(captionText, elapsedNow), position);
+            lastFrameSnapshot = { type: "image", img };
 
             if (p < 1 && elapsedNow < limitSec) {
               requestAnimationFrame(step);
@@ -294,13 +354,13 @@ exportBtn.addEventListener("click", async () => {
           video.currentTime = 0;
           video.onseeked = resolve;
         });
-        drawVideoFrame(ctx, canvas, video, filterCss, getTypedCaption(captionText, 0));
+        drawVideoFrame(ctx, canvas, video, filterCss, getTypedCaption(captionText, 0), position);
 
         if (!recorderStarted) {
           recorder.start(250);
           startTime = performance.now();
           recorderStarted = true;
-          statusText.textContent = "স্ট্যাটাস: টাইপিং ক্যাপশনসহ রেন্ডার হচ্ছে...";
+          statusText.textContent = "স্ট্যাটাস: রেন্ডার হচ্ছে...";
         }
 
         await video.play();
@@ -312,7 +372,7 @@ exportBtn.addEventListener("click", async () => {
               resolve();
               return;
             }
-            drawVideoFrame(ctx, canvas, video, filterCss, getTypedCaption(captionText, elapsedNow));
+            drawVideoFrame(ctx, canvas, video, filterCss, getTypedCaption(captionText, elapsedNow), position);
             requestAnimationFrame(draw);
           };
           requestAnimationFrame(draw);
@@ -321,7 +381,39 @@ exportBtn.addEventListener("click", async () => {
       }
     }
 
-    if (recorderStarted) {
+    // ১৫s বা ৩m মোডে ক্লিপ আগে শেষ হলে বাকি সময় শেষ ক্যাপশন ধরে রাখা
+    if (recorderStarted && Number.isFinite(limitSec)) {
+      const remaining = limitSec - (performance.now() - startTime) / 1000;
+      if (remaining > 0.3 && remaining <= 12) {
+        const holdUntil = performance.now() + Math.min(remaining, 6) * 1000;
+        await new Promise((resolve) => {
+          const hold = () => {
+            const now = performance.now();
+            const elapsedNow = (now - startTime) / 1000;
+            if (now >= holdUntil || elapsedNow >= limitSec) {
+              resolve();
+              return;
+            }
+            ctx.fillStyle = "#000000";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            if (lastFrameSnapshot && lastFrameSnapshot.type === "image") {
+              const img = lastFrameSnapshot.img;
+              const scale = Math.min(canvas.width / img.width, canvas.height / img.height) * 1.14;
+              const dw = img.width * scale;
+              const dh = img.height * scale;
+              ctx.filter = filterCss;
+              ctx.drawImage(img, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+              ctx.filter = "none";
+            }
+            drawCaption(ctx, canvas, getTypedCaption(captionText, elapsedNow), position);
+            requestAnimationFrame(hold);
+          };
+          requestAnimationFrame(hold);
+        });
+      }
+    }
+
+    if (recorderStarted && recorder) {
       recorder.stop();
       await stopped;
     }
@@ -336,22 +428,26 @@ exportBtn.addEventListener("click", async () => {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(downloadUrl), 2000);
 
-    statusText.textContent = "স্ট্যাটাস: CTA ছাড়া ভিডিও ডাউনলোড শুরু হয়েছে।";
+    statusText.textContent = audioFile
+      ? "স্ট্যাটাস: অডিও ও ক্যাপশনসহ ভিডিও ডাউনলোড শুরু হয়েছে।"
+      : "স্ট্যাটাস: ভিডিও ডাউনলোড শুরু হয়েছে।";
   } catch (err) {
     console.error(err);
     statusText.textContent = "স্ট্যাটাস: রেন্ডারে সমস্যা হয়েছে। ছোট ফাইল দিয়ে চেষ্টা করুন।";
   } finally {
+    audioSetup.cleanup();
     isExporting = false;
     exportBtn.disabled = false;
   }
 });
 
-const savedRaw = localStorage.getItem("cutline_draft_v2");
+const savedRaw = localStorage.getItem("cutline_draft_v3");
 if (savedRaw) {
   try {
     const saved = JSON.parse(savedRaw);
     if (saved.topic) topicInput.value = saved.topic;
     if (saved.caption) captionInput.value = saved.caption;
+    if (saved.captionPos) captionPos.value = saved.captionPos;
     if (saved.durationMode) durationMode.value = saved.durationMode;
     if (saved.style) styleSelect.value = saved.style;
     if (saved.ratio) ratioSelect.value = saved.ratio;
