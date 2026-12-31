@@ -1,96 +1,535 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="bn">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#10131d">
-  <title>Cutline — Smart Video Editor</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cutline Web Studio — ভিডিও বানান সহজে</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0b1020;
+      color: #e5e7eb;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 24px 14px 60px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 20px;
+      color: #fff;
+    }
+    .pill {
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    h1 {
+      margin: 6px 0;
+      text-align: center;
+      font-size: 32px;
+    }
+    .sub {
+      text-align: center;
+      color: #9ca3af;
+      font-size: 14px;
+      margin: 0 0 22px;
+    }
+    .card {
+      background: #12182b;
+      border: 1px solid #222b45;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-weight: 700;
+    }
+    .step {
+      background: #2563eb;
+      color: #fff;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-right: 8px;
+    }
+    .dropzone {
+      display: block;
+      border: 1.5px dashed #334155;
+      border-radius: 12px;
+      padding: 24px 14px;
+      text-align: center;
+      cursor: pointer;
+      background: #0d1324;
+    }
+    .dropzone:hover { border-color: #60a5fa; }
+    .clip-list {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .clip-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #0d1324;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+    .clip-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .clip-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } }
+    label.lbl {
+      display: block;
+      font-size: 13px;
+      color: #cbd5e1;
+      margin: 10px 0 6px;
+      font-weight: 600;
+    }
+    select, input[type="text"], input[type="file"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0d1324;
+      color: #f8fafc;
+      font-size: 14px;
+    }
+    .preview-box {
+      position: relative;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      min-height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    video {
+      width: 100%;
+      max-height: 460px;
+      display: block;
+      background: #000;
+    }
+    .preview-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 8px;
+    }
+    .btn {
+      width: 100%;
+      padding: 13px 16px;
+      border: 0;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      color: #fff;
+      margin-top: 10px;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-build { background: linear-gradient(90deg, #6366f1, #8b5cf6); }
+    .btn-dl { background: #10b981; }
+    .mini-btn {
+      padding: 5px 9px;
+      border-radius: 7px;
+      border: 1px solid #334155;
+      background: #172038;
+      color: #e2e8f0;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .mini-btn.del {
+      border-color: rgba(248, 113, 113, 0.45);
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+    }
+    .status {
+      text-align: center;
+      font-size: 13px;
+      color: #93c5fd;
+      margin-top: 10px;
+      min-height: 20px;
+      word-break: break-word;
+    }
+  </style>
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <a class="brand" href="#" aria-label="Cutline home"><span class="brand-mark">C</span><span>cutline<span class="brand-dot">.</span></span></a>
-      <span class="local-pill"><i></i> কাজ আপনার ডিভাইসেই হবে</span>
-    </header>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">C cutline.</div>
+      <div class="pill">কাজ আপনার ডিভাইসেই হবে</div>
+    </div>
 
-    <main>
-      <section class="hero">
-        <div class="eyebrow">YOUR CREATIVE STUDIO</div>
-        <h1>ভিডিও বানান <span>সহজে।</span></h1>
-        <p>ক্লিপ যোগ করুন, কাটুন, ফরম্যাট বাছুন—তারপর নিজের ডিভাইসেই MP4 তৈরি করুন।</p>
-      </section>
+    <h1>ভিডিও বানান সহজে।</h1>
+    <p class="sub">ক্লিপ যোগ করুন, ক্যাপশন ও ফরম্যাট বাছুন—তারপর নিজের ডিভাইসেই ভিডিও তৈরি করুন।</p>
 
-      <section class="workspace">
-        <div class="section-heading">
-          <div><span class="step">01</span><h2>আপনার ক্লিপ যোগ করুন</h2></div>
-          <span class="muted" id="clipCount">০টি ক্লিপ</span>
-        </div>
-        <label class="dropzone" id="dropzone" for="videoInput">
-          <span class="upload-icon">＋</span>
-          <strong>ভিডিও নির্বাচন করুন</strong>
-          <span>এক বা একাধিক MP4, MOV, WebM</span>
-          <small>ভিডিও আপলোড কোথাও পাঠানো হয় না</small>
-          <input id="videoInput" type="file" accept="video/*" multiple hidden>
-        </label>
-        <div class="clip-list" id="clipList"></div>
+    <section class="card">
+      <div class="card-head">
+        <div><span class="step">01</span>আপনার ক্লিপ যোগ করুন</div>
+        <div id="clipCount">0টি ক্লিপ</div>
+      </div>
+      <label class="dropzone" for="clipInput">
+        <div style="font-size:22px;margin-bottom:6px;">+</div>
+        <div style="font-weight:700;">ভিডিও নির্বাচন করুন</div>
+        <div style="font-size:12px;color:#94a3b8;margin-top:4px;">এক বা একাধিক MP4, MOV, WebM</div>
+      </label>
+      <input id="clipInput" type="file" accept="video/*" multiple hidden />
+      <div id="clipList" class="clip-list"></div>
+    </section>
 
-        <div class="section-heading settings-heading">
-          <div><span class="step">02</span><h2>এডিট সেটিংস</h2></div>
+    <section class="card">
+      <div class="card-head">
+        <div><span class="step">02</span>এডিট সেটিংস</div>
+      </div>
+      <div class="grid2">
+        <div>
+          <label class="lbl" for="ratioSelect">ভিডিও ফরম্যাট</label>
+          <select id="ratioSelect">
+            <option value="9:16" selected>9:16 — Reels / TikTok / Shorts</option>
+            <option value="16:9">16:9 — YouTube / Landscape</option>
+          </select>
         </div>
-        <div class="settings-grid">
-          <label class="field">
-            <span>ভিডিও ফরম্যাট</span>
-            <select id="ratio">
-              <option value="9:16">9:16 — Reels / TikTok / Shorts</option>
-              <option value="16:9">16:9 — YouTube</option>
-              <option value="1:1">1:1 — Square</option>
-              <option value="original">Original — আগের মাপ</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>ভিডিও কোয়ালিটি</span>
-            <select id="quality">
-              <option value="28">ছোট ফাইল (দ্রুত)</option>
-              <option value="23" selected>ভালো মান (প্রস্তাবিত)</option>
-              <option value="19">উচ্চ মান (বড় ফাইল)</option>
-            </select>
-          </label>
-          <label class="field full">
-            <span>সব ক্লিপের জন্য ক্যাপশন / টাইটেল (ঐচ্ছিক)</span>
-            <input id="caption" type="text" maxlength="100" placeholder="যেমন: জীবনের সুন্দর একটি গল্প...">
-            <small>এই সংস্করণে ক্যাপশনটি ভিডিওতে বসানো হয় না; পরের সংস্করণে টেক্সট-ওভারলে যোগ করা যাবে।</small>
-          </label>
-          <label class="field full">
-            <span>ব্যাকগ্রাউন্ড মিউজিক (ঐচ্ছিক)</span>
-            <input id="musicInput" type="file" accept="audio/*">
-            <small>নিজের ব্যবহারের অনুমতি থাকা অডিও ফাইল বেছে নিন।</small>
-          </label>
+        <div>
+          <label class="lbl" for="qualitySelect">ভিডিও কোয়ালিটি</label>
+          <select id="qualitySelect">
+            <option value="low">কম (360p — দ্রুত)</option>
+            <option value="medium" selected>ভালো মান (540p — প্রস্তাবিত)</option>
+            <option value="high">উচ্চ (720p — স্মুথ)</option>
+          </select>
         </div>
+      </div>
 
-        <div class="section-heading preview-heading">
-          <div><span class="step">03</span><h2>প্রিভিউ ও এক্সপোর্ট</h2></div>
-        </div>
-        <div class="preview-card">
-          <div class="preview-frame" id="previewFrame">
-            <video id="previewVideo" controls playsinline></video>
-            <div class="preview-empty" id="previewEmpty"><span>▶</span><b>আপনার ভিডিও প্রিভিউ</b><small>প্রথম ক্লিপ নির্বাচন করলে এখানে দেখা যাবে</small></div>
-          </div>
-          <div class="preview-meta"><span id="previewName">কোনো ভিডিও নির্বাচন করা হয়নি</span><span id="totalDuration">মোট সময়: ০০:০০</span></div>
-        </div>
+      <label class="lbl" for="captionInput">সব ক্লিপের জন্য ক্যাপশন / টাইটেল (ঐচ্ছিক)</label>
+      <input id="captionInput" type="text" placeholder="যেমন: জীবনের সুন্দর একটি গল্প..." />
 
-        <button class="primary-btn" id="exportBtn" disabled><span>✦</span> ভিডিও তৈরি করুন</button>
-        <div class="progress-wrap" id="progressWrap" hidden>
-          <div class="progress-top"><b id="progressLabel">প্রস্তুতি চলছে...</b><span id="progressPercent">0%</span></div>
-          <div class="progress-track"><div id="progressBar"></div></div>
-          <p id="progressHint">এই কাজটি ফোনের ক্ষমতা অনুযায়ী সময় নিতে পারে।</p>
-        </div>
-        <a class="download-btn" id="downloadBtn" hidden download="cutline-video.mp4">MP4 ডাউনলোড করুন</a>
-        <p class="notice" id="status" role="status">শুরু করতে ভিডিও নির্বাচন করুন।</p>
-      </section>
-      <footer>Cutline Web Studio <span>•</span> প্রাথমিক সংস্করণ · আপনার ফাইল আপনার ডিভাইসেই থাকে</footer>
-    </main>
+      <label class="lbl" for="bgmInput">ব্যাকগ্রাউন্ড মিউজিক (ঐচ্ছিক)</label>
+      <input id="bgmInput" type="file" accept="audio/*" />
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div><span class="step">03</span>প্রিভিউ ও এক্সপোর্ট</div>
+      </div>
+      <div class="preview-box">
+        <video id="previewVideo" controls playsinline></video>
+      </div>
+      <div class="preview-meta">
+        <span id="previewName">কোনো ভিডিও নির্বাচন করা হয়নি</span>
+        <span id="totalDuration">মোট সময়: 00:00</span>
+      </div>
+
+      <button id="buildBtn" class="btn btn-build" type="button">✦ ভিডিও তৈরি করুন</button>
+      <button id="downloadBtn" class="btn btn-dl" type="button" disabled>ভিডিও ডাউনলোড করুন</button>
+      <div id="statusText" class="status">প্রস্তুত।</div>
+    </section>
   </div>
-  <script type="module" src="app.js"></script>
+
+  <script>
+    const clipInput = document.getElementById("clipInput");
+    const clipList = document.getElementById("clipList");
+    const clipCount = document.getElementById("clipCount");
+    const ratioSelect = document.getElementById("ratioSelect");
+    const qualitySelect = document.getElementById("qualitySelect");
+    const captionInput = document.getElementById("captionInput");
+    const bgmInput = document.getElementById("bgmInput");
+    const previewVideo = document.getElementById("previewVideo");
+    const previewName = document.getElementById("previewName");
+    const totalDuration = document.getElementById("totalDuration");
+    const buildBtn = document.getElementById("buildBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const statusText = document.getElementById("statusText");
+
+    let clips = [];
+    let outputBlob = null;
+    let outputExt = "webm";
+    let isBuilding = false;
+
+    function fmtTime(sec) {
+      if (!Number.isFinite(sec) || sec <= 0) return "00:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function renderClips() {
+      clipList.innerHTML = "";
+      clipCount.textContent = `${clips.length}টি ক্লিপ`;
+      const sum = clips.reduce((acc, c) => acc + (c.duration || 0), 0);
+      totalDuration.textContent = `মোট সময়: ${fmtTime(sum)}`;
+
+      if (!clips.length) {
+        previewName.textContent = "কোনো ভিডিও নির্বাচন করা হয়নি";
+        previewVideo.removeAttribute("src");
+        previewVideo.load();
+        return;
+      }
+
+      clips.forEach((c, idx) => {
+        const row = document.createElement("div");
+        row.className = "clip-row";
+
+        const meta = document.createElement("div");
+        meta.className = "clip-meta";
+        meta.textContent = `${idx + 1}. ${c.file.name} (${fmtTime(c.duration)})`;
+
+        const actions = document.createElement("div");
+        actions.className = "clip-actions";
+
+        const up = document.createElement("button");
+        up.className = "mini-btn";
+        up.type = "button";
+        up.textContent = "↑";
+        up.disabled = idx === 0;
+        up.onclick = () => {
+          [clips[idx - 1], clips[idx]] = [clips[idx], clips[idx - 1]];
+          renderClips();
+        };
+
+        const down = document.createElement("button");
+        down.className = "mini-btn";
+        down.type = "button";
+        down.textContent = "↓";
+        down.disabled = idx === clips.length - 1;
+        down.onclick = () => {
+          [clips[idx + 1], clips[idx]] = [clips[idx], clips[idx + 1]];
+          renderClips();
+        };
+
+        const del = document.createElement("button");
+        del.className = "mini-btn del";
+        del.type = "button";
+        del.textContent = "×";
+        del.onclick = () => {
+          URL.revokeObjectURL(c.url);
+          clips.splice(idx, 1);
+          renderClips();
+          statusText.textContent = "ক্লিপটি সরানো হয়েছে।";
+        };
+
+        actions.append(up, down, del);
+        row.append(meta, actions);
+        clipList.append(row);
+      });
+
+      if (!outputBlob && clips[0]) {
+        previewVideo.src = clips[0].url;
+        previewName.textContent = clips[0].file.name;
+      }
+    }
+
+    clipInput.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      for (const file of files) {
+        const url = URL.createObjectURL(file);
+        const duration = await new Promise((resolve) => {
+          const v = document.createElement("video");
+          v.preload = "metadata";
+          v.onloadedmetadata = () => resolve(v.duration || 0);
+          v.onerror = () => resolve(0);
+          v.src = url;
+        });
+        clips.push({ file, url, duration });
+      }
+      clipInput.value = "";
+      outputBlob = null;
+      downloadBtn.disabled = true;
+      renderClips();
+      statusText.textContent = `${clips.length}টি ক্লিপ প্রস্তুত।`;
+    });
+
+    function getSize() {
+      const isVert = ratioSelect.value === "9:16";
+      const q = qualitySelect.value;
+      if (q === "low") return isVert ? { w: 360, h: 640, bps: 1600000 } : { w: 640, h: 360, bps: 1600000 };
+      if (q === "high") return isVert ? { w: 720, h: 1280, bps: 4500000 } : { w: 1280, h: 720, bps: 4500000 };
+      return isVert ? { w: 540, h: 960, bps: 2800000 } : { w: 960, h: 540, bps: 2800000 };
+    }
+
+    function drawCaption(ctx, w, h, text) {
+      if (!text) return;
+      const fontSize = Math.max(22, Math.round(Math.min(w, h) * 0.05));
+      ctx.save();
+      ctx.font = `700 ${fontSize}px sans-serif`;
+      const padX = 18;
+      const padY = 10;
+      const textW = Math.min(w - 48, ctx.measureText(text).width);
+      const boxW = textW + padX * 2;
+      const boxH = fontSize + padY * 2;
+      const x = (w - boxW) / 2;
+      const y = h - boxH - Math.round(h * 0.1);
+      ctx.fillStyle = "rgba(0,0,0,0.58)";
+      ctx.fillRect(x, y, boxW, boxH);
+      ctx.fillStyle = "#fff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, w / 2, y + boxH / 2, w - 64);
+      ctx.restore();
+    }
+
+    async function setupMixer(canvasStream) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return { stream: canvasStream, attach: () => {}, cleanup: () => {} };
+
+      const ctx = new AudioCtx();
+      const dest = ctx.createMediaStreamDestination();
+      const cleanups = [() => ctx.close().catch(() => {})];
+      const attached = new WeakSet();
+
+      const attach = (videoEl) => {
+        if (!videoEl || attached.has(videoEl)) return;
+        try {
+          const src = ctx.createMediaElementSource(videoEl);
+          src.connect(dest);
+          attached.add(videoEl);
+        } catch (_) {}
+      };
+
+      const bgmFile = bgmInput.files && bgmInput.files[0];
+      if (bgmFile) {
+        const url = URL.createObjectURL(bgmFile);
+        const audio = new Audio(url);
+        audio.loop = true;
+        const src = ctx.createMediaElementSource(audio);
+        const gain = ctx.createGain();
+        gain.gain.value = 0.55;
+        src.connect(gain);
+        gain.connect(dest);
+        await audio.play().catch(() => {});
+        cleanups.push(() => { audio.pause(); URL.revokeObjectURL(url); });
+      }
+
+      const tracks = [...canvasStream.getVideoTracks(), ...dest.stream.getAudioTracks()];
+      return { stream: new MediaStream(tracks), attach, cleanup: () => cleanups.forEach((f) => f()) };
+    }
+
+    buildBtn.addEventListener("click", async () => {
+      if (isBuilding) return;
+      if (!clips.length) {
+        statusText.textContent = "আগে অন্তত ১টি ভিডিও নির্বাচন করুন।";
+        return;
+      }
+      if (typeof MediaRecorder === "undefined") {
+        statusText.textContent = "এই ব্রাউজারে ভিডিও এক্সপোর্ট সাপোর্ট করছে না।";
+        return;
+      }
+
+      isBuilding = true;
+      buildBtn.disabled = true;
+      downloadBtn.disabled = true;
+      statusText.textContent = "ভিডিও রেন্ডার শুরু হচ্ছে...";
+
+      const { w, h, bps } = getSize();
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      const canvasStream = canvas.captureStream(24);
+      let mixer = null;
+
+      try {
+        mixer = await setupMixer(canvasStream);
+        const mime = [
+          "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+          "video/webm;codecs=vp8,opus",
+          "video/webm"
+        ].find((t) => MediaRecorder.isTypeSupported(t)) || "";
+
+        outputExt = mime.includes("mp4") ? "mp4" : "webm";
+        const chunks = [];
+        const recorder = new MediaRecorder(mixer.stream, mime ? { mimeType: mime, videoBitsPerSecond: bps } : undefined);
+        recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+        const stopped = new Promise((res) => { recorder.onstop = res; });
+
+        recorder.start(250);
+        const caption = captionInput.value.trim();
+
+        for (let i = 0; i < clips.length; i++) {
+          statusText.textContent = `ক্লিপ ${i + 1}/${clips.length} রেন্ডার হচ্ছে...`;
+          const v = document.createElement("video");
+          v.src = clips[i].url;
+          v.playsInline = true;
+          v.muted = false;
+          await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = rej; });
+          mixer.attach(v);
+          await v.play().catch(() => {});
+
+          await new Promise((res) => {
+            const draw = () => {
+              if (v.paused || v.ended) { res(); return; }
+              ctx.fillStyle = "#000";
+              ctx.fillRect(0, 0, w, h);
+              const scale = Math.min(w / (v.videoWidth || w), h / (v.videoHeight || h));
+              const dw = (v.videoWidth || w) * scale;
+              const dh = (v.videoHeight || h) * scale;
+              ctx.filter = "brightness(1.04) contrast(1.08) saturate(1.15)";
+              ctx.drawImage(v, (w - dw) / 2, (h - dh) / 2, dw, dh);
+              ctx.filter = "none";
+              drawCaption(ctx, w, h, caption);
+              requestAnimationFrame(draw);
+            };
+            requestAnimationFrame(draw);
+          });
+        }
+
+        recorder.stop();
+        await stopped;
+
+        outputBlob = new Blob(chunks, { type: mime || "video/webm" });
+        const outUrl = URL.createObjectURL(outputBlob);
+        previewVideo.src = outUrl;
+        previewName.textContent = `cutline-export.${outputExt}`;
+        await previewVideo.play().catch(() => {});
+        downloadBtn.disabled = false;
+        statusText.textContent = "ভিডিও তৈরি হয়ে গেছে! প্রিভিউ দেখুন বা ডাউনলোড করুন।";
+      } catch (err) {
+        console.error(err);
+        statusText.textContent = `রেন্ডারে সমস্যা হয়েছে: ${err.message || err}`;
+      } finally {
+        if (mixer) mixer.cleanup();
+        isBuilding = false;
+        buildBtn.disabled = false;
+      }
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      if (!outputBlob) return;
+      const url = URL.createObjectURL(outputBlob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `cutline-video.${outputExt}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    });
+  </script>
 </body>
 </html>
