@@ -1,6 +1,8 @@
 const videoInput = document.getElementById("videoInput");
+const clearMediaBtn = document.getElementById("clearMediaBtn");
 const clipList = document.getElementById("clipList");
 const audioInput = document.getElementById("audioInput");
+const clearAudioBtn = document.getElementById("clearAudioBtn");
 const audioName = document.getElementById("audioName");
 const topicInput = document.getElementById("topicInput");
 const generateHookBtn = document.getElementById("generateHookBtn");
@@ -56,12 +58,26 @@ generateHookBtn.addEventListener("click", () => {
   statusText.textContent = "স্ট্যাটাস: নতুন হুক তৈরি হয়েছে।";
 });
 
+clearMediaBtn.addEventListener("click", () => {
+  mediaItems = [];
+  videoInput.value = "";
+  renderClips();
+  statusText.textContent = "স্ট্যাটাস: ভিডিও/ছবি বাতিল করা হয়েছে।";
+});
+
 audioInput.addEventListener("change", (event) => {
   const file = (event.target.files && event.target.files[0]) || null;
   audioFile = file;
   audioName.textContent = file
     ? `অডিও যুক্ত হয়েছে: ${file.name}`
     : "কোনো অডিও সিলেক্ট করা হয়নি (সাউন্ড ছাড়া রেন্ডার হবে)।";
+});
+
+clearAudioBtn.addEventListener("click", () => {
+  audioFile = null;
+  audioInput.value = "";
+  audioName.textContent = "কোনো অডিও সিলেক্ট করা হয়নি (সাউন্ড ছাড়া রেন্ডার হবে)।";
+  statusText.textContent = "স্ট্যাটাস: অডিও বাতিল করা হয়েছে।";
 });
 
 videoInput.addEventListener("change", async (event) => {
@@ -381,7 +397,6 @@ exportBtn.addEventListener("click", async () => {
       }
     }
 
-    // ১৫s বা ৩m মোডে ক্লিপ আগে শেষ হলে বাকি সময় শেষ ক্যাপশন ধরে রাখা
     if (recorderStarted && Number.isFinite(limitSec)) {
       const remaining = limitSec - (performance.now() - startTime) / 1000;
       if (remaining > 0.3 && remaining <= 12) {
