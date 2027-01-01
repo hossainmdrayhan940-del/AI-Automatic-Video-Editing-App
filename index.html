@@ -484,27 +484,27 @@
 
       <div class="control-row">
         <label>Shadow Lift</label>
-        <input type="range" id="shadowSlider" min="0" max="100" value="0" />
+        <input type="range" id="shadowSlider" min="0" max="60" value="0" />
         <span class="control-val" id="shadowVal">0%</span>
       </div>
       <div class="control-row">
         <label>Night Denoise</label>
-        <input type="range" id="denoiseSlider" min="0" max="100" value="0" />
+        <input type="range" id="denoiseSlider" min="0" max="60" value="0" />
         <span class="control-val" id="denoiseVal">0%</span>
       </div>
       <div class="control-row">
         <label>Brightness</label>
-        <input type="range" id="brightSlider" min="50" max="180" value="100" />
+        <input type="range" id="brightSlider" min="50" max="150" value="100" />
         <span class="control-val" id="brightVal">100%</span>
       </div>
       <div class="control-row">
         <label>Contrast</label>
-        <input type="range" id="contrastSlider" min="60" max="160" value="100" />
+        <input type="range" id="contrastSlider" min="60" max="150" value="100" />
         <span class="control-val" id="contrastVal">100%</span>
       </div>
       <div class="control-row" style="margin-bottom:0;">
         <label>Saturation</label>
-        <input type="range" id="satSlider" min="0" max="180" value="100" />
+        <input type="range" id="satSlider" min="0" max="160" value="100" />
         <span class="control-val" id="satVal">100%</span>
       </div>
       <div style="margin-top:8px; display:flex; gap:8px; justify-content:flex-end;">
@@ -626,7 +626,7 @@
       captionStyle: 'viral',
       captionText: "AI দিয়ে এক ক্লিকেই অসাধারণ ভিডিও এডিট করুন! Stop scrolling and watch this viral trick.",
       exportRes: '720p',
-      exportMode: 'main', // 'main' | 'hook'
+      exportMode: 'main',
       isExporting: false,
       audioReady: false,
       audioCtx: null,
@@ -638,16 +638,16 @@
 
     const filterPresets = {
       none: '',
-      night: 'brightness(1.26) contrast(1.18) saturate(1.15) hue-rotate(-8deg)',
-      darkpro: 'brightness(1.38) contrast(1.24) saturate(1.08)',
-      cinematic: 'contrast(1.15) saturate(1.1) sepia(0.12)',
-      warm: 'sepia(0.28) saturate(1.25) brightness(1.04)',
-      cool: 'hue-rotate(185deg) saturate(0.85) brightness(1.03)',
-      bw: 'grayscale(1) contrast(1.2)',
-      vintage: 'sepia(0.45) contrast(0.95) brightness(1.06)',
-      vivid: 'saturate(1.45) contrast(1.12)',
-      green: 'hue-rotate(-18deg) saturate(1.25) contrast(1.06)',
-      blue: 'hue-rotate(15deg) saturate(1.2) contrast(1.08)'
+      night: 'brightness(1.08) contrast(1.08) saturate(1.06)',
+      darkpro: 'brightness(1.16) contrast(1.12) saturate(1.05)',
+      cinematic: 'contrast(1.12) saturate(1.08) sepia(0.08)',
+      warm: 'sepia(0.22) saturate(1.18) brightness(1.01)',
+      cool: 'hue-rotate(185deg) saturate(0.85) brightness(1.0)',
+      bw: 'grayscale(1) contrast(1.15)',
+      vintage: 'sepia(0.35) contrast(0.96) brightness(1.02)',
+      vivid: 'saturate(1.32) contrast(1.08)',
+      green: 'hue-rotate(-18deg) saturate(1.18) contrast(1.04)',
+      blue: 'hue-rotate(15deg) saturate(1.15) contrast(1.05)'
     };
 
     let toastTimer;
@@ -667,7 +667,6 @@
       document.getElementById(id).addEventListener('click', openFilePicker);
     });
 
-    // Tabs
     document.querySelectorAll('.nav-item').forEach(btn => {
       btn.addEventListener('click', () => {
         const name = btn.dataset.tab;
@@ -678,7 +677,6 @@
       });
     });
 
-    // Platform
     document.querySelectorAll('#platformBar .pill').forEach(pill => {
       pill.addEventListener('click', () => {
         document.querySelectorAll('#platformBar .pill').forEach(p => p.classList.remove('active'));
@@ -705,611 +703,7 @@
       document.getElementById('exportRatioText').textContent = state.ratio;
     }
 
-    // Audio
     function initAudio() {
       if (state.audioReady) return;
       try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        state.audioCtx = new AudioCtx();
-        state.mediaSource = state.audioCtx.createMediaElementSource(video);
-        state.gainNode = state.audioCtx.createGain();
-        state.compressor = state.audioCtx.createDynamicsCompressor();
-        state.audioDest = state.audioCtx.createMediaStreamDestination();
-
-        state.compressor.threshold.value = -24;
-        state.compressor.knee.value = 30;
-        state.compressor.ratio.value = 12;
-
-        state.mediaSource.connect(state.gainNode);
-        state.gainNode.connect(state.audioCtx.destination);
-        state.gainNode.connect(state.audioDest);
-        state.audioReady = true;
-      } catch (_) { state.audioReady = false; }
-    }
-
-    function applyAudioRouting() {
-      video.muted = state.muted;
-      video.volume = Math.min(1, state.volume / 100);
-      if (!state.audioReady || !state.gainNode) return;
-      try {
-        state.gainNode.gain.value = state.muted ? 0 : (state.volume / 100);
-        state.mediaSource.disconnect();
-        if (state.voiceBalance) {
-          state.mediaSource.connect(state.compressor);
-          state.compressor.connect(state.gainNode);
-        } else {
-          state.mediaSource.connect(state.gainNode);
-        }
-      } catch (_) {}
-    }
-
-    // Upload clips
-    fileInput.addEventListener('change', (e) => {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
-      const startLen = state.clips.length;
-      files.forEach(file => {
-        state.clips.push({ name: file.name || 'Video Clip', url: URL.createObjectURL(file) });
-      });
-      emptyState.classList.add('hidden');
-      renderClipList();
-      loadClip(startLen === 0 ? 0 : state.currentClipIndex);
-      showToast(files.length + ' clip(s) loaded! Analyzing...');
-    });
-
-    function loadClip(index) {
-      if (index < 0 || index >= state.clips.length) return;
-      state.currentClipIndex = index;
-      video.pause();
-      playBtn.textContent = '▶';
-      video.src = state.clips[index].url;
-      video.load();
-      renderClipList();
-    }
-
-    video.addEventListener('loadedmetadata', () => {
-      emptyState.classList.add('hidden');
-      const dur = video.duration || 0;
-      if (dur >= 5) {
-        analyzeBestHook(true);
-      }
-    });
-
-    video.addEventListener('error', () => {
-      showToast('⚠️ Format not supported by browser. Try MP4.');
-    });
-
-    function renderClipList() {
-      const list = document.getElementById('clipList');
-      document.getElementById('clipCount').textContent = state.clips.length;
-      if (!state.clips.length) {
-        list.innerHTML = '<p style="font-size:12px; color:var(--muted);">No clips yet. Tap "+ Join Clip" to add and merge multiple videos.</p>';
-        return;
-      }
-      list.innerHTML = state.clips.map((c, i) => `
-        <div class="clip-chip ${i === state.currentClipIndex ? 'current' : ''}" data-idx="${i}">
-          <button class="clip-del" data-del="${i}">×</button>
-          <strong>#${i + 1} ${escapeHtml(c.name)}</strong>
-          <span>Tap to preview</span>
-        </div>
-      `).join('');
-      list.querySelectorAll('.clip-chip').forEach(chip => chip.addEventListener('click', () => loadClip(Number(chip.dataset.idx))));
-      list.querySelectorAll('.clip-del').forEach(del => del.addEventListener('click', (ev) => { ev.stopPropagation(); removeClip(Number(del.dataset.del)); }));
-    }
-
-    function escapeHtml(s) {
-      return s.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-    }
-
-    function removeClip(i) {
-      URL.revokeObjectURL(state.clips[i].url);
-      state.clips.splice(i, 1);
-      if (!state.clips.length) {
-        video.removeAttribute('src');
-        video.load();
-        emptyState.classList.remove('hidden');
-      } else {
-        loadClip(Math.min(i, state.clips.length - 1));
-      }
-      renderClipList();
-    }
-
-    // Smart 3s Hook Analyzer (5s to 10m+)
-    async function analyzeBestHook(silent = false) {
-      const dur = video.duration;
-      if (!dur || !isFinite(dur) || dur < 4) {
-        if (!silent) showToast('Upload a video (5s–10m) first!');
-        return;
-      }
-      const maxStart = Math.max(0, dur - 3);
-      const samples = Math.min(18, Math.max(5, Math.floor(dur / 12)));
-      const tmp = document.createElement('canvas');
-      tmp.width = 48; tmp.height = 27;
-      const tctx = tmp.getContext('2d');
-
-      let prev = null;
-      let bestScore = -1;
-      let bestTime = 0;
-      let avgLum = 0;
-      const origTime = video.currentTime;
-      const wasPlaying = !video.paused;
-      video.pause();
-
-      for (let i = 0; i < samples; i++) {
-        const t = Math.min(maxStart, (i / Math.max(1, samples - 1)) * maxStart);
-        await seekTo(t);
-        try {
-          tctx.drawImage(video, 0, 0, 48, 27);
-          const data = tctx.getImageData(0, 0, 48, 27).data;
-          let diff = 0, lum = 0;
-          for (let p = 0; p < data.length; p += 4) {
-            const y = 0.299 * data[p] + 0.587 * data[p+1] + 0.114 * data[p+2];
-            lum += y;
-            if (prev) diff += Math.abs(y - prev[p / 4]);
-          }
-          lum /= (data.length / 4);
-          avgLum += lum;
-          const score = (diff / (data.length / 4)) + (lum > 45 && lum < 230 ? 8 : 0);
-          if (score > bestScore) { bestScore = score; bestTime = t; }
-          prev = new Float32Array(data.length / 4);
-          for (let p = 0; p < data.length; p += 4) prev[p / 4] = 0.299 * data[p] + 0.587 * data[p+1] + 0.114 * data[p+2];
-        } catch (_) {}
-      }
-
-      avgLum /= samples;
-      state.hookStart = Number(bestTime.toFixed(1));
-      state.hookEnd = Number(Math.min(dur, state.hookStart + 3).toFixed(1));
-      state.hookEnabled = true;
-
-      document.getElementById('hookRangeLabel').textContent = `Hook: ${fmt(state.hookStart)} – ${fmt(state.hookEnd)} (3s Best)`;
-      document.getElementById('hookScanStatus').textContent = `Best @ ${fmt(state.hookStart)}`;
-
-      // Auto-detect dark/night video
-      if (avgLum < 68) {
-        applyNightMode(true);
-        if (!silent) showToast(`🌙 Dark video detected! Hook ${fmt(state.hookStart)}–${fmt(state.hookEnd)} + Night Boost ON`);
-      } else if (!silent) {
-        showToast(`🎯 Best 3s Hook found at ${fmt(state.hookStart)}!`);
-      }
-
-      await seekTo(origTime || state.hookStart);
-      if (wasPlaying) video.play().catch(() => {});
-    }
-
-    function seekTo(sec) {
-      return new Promise(resolve => {
-        if (Math.abs(video.currentTime - sec) < 0.08) return resolve();
-        const onSeeked = () => { video.removeEventListener('seeked', onSeeked); resolve(); };
-        video.addEventListener('seeked', onSeeked);
-        video.currentTime = sec;
-        setTimeout(resolve, 350);
-      });
-    }
-
-    // Play / Pause
-    playBtn.addEventListener('click', async () => {
-      if (!state.clips.length) return showToast('Upload a video first!');
-      initAudio();
-      if (state.audioCtx && state.audioCtx.state === 'suspended') {
-        try { await state.audioCtx.resume(); } catch (_) {}
-      }
-      applyAudioRouting();
-      if (video.paused) {
-        try { await video.play(); playBtn.textContent = '❚❚'; } catch (_) { showToast('Tap play again'); }
-      } else {
-        video.pause();
-        playBtn.textContent = '▶';
-      }
-    });
-
-    video.addEventListener('ended', () => {
-      if (state.currentClipIndex < state.clips.length - 1) {
-        loadClip(state.currentClipIndex + 1);
-        video.play().catch(() => {});
-      } else {
-        playBtn.textContent = '▶';
-      }
-    });
-
-    video.addEventListener('timeupdate', () => {
-      if (!video.duration || !isFinite(video.duration)) return;
-      const maxTime = video.duration * (1 - state.trimPercent / 100);
-      if (video.currentTime > maxTime && !video.paused && state.trimPercent > 0 && !state.isExporting) {
-        if (state.currentClipIndex < state.clips.length - 1) {
-          loadClip(state.currentClipIndex + 1);
-          video.play().catch(() => {});
-        } else {
-          video.currentTime = 0;
-        }
-      }
-      seekBar.value = (video.currentTime / video.duration) * 100;
-      timeText.textContent = `${fmt(video.currentTime)} / ${fmt(video.duration)}`;
-    });
-
-    seekBar.addEventListener('input', () => {
-      if (video.duration && isFinite(video.duration)) {
-        video.currentTime = (seekBar.value / 100) * video.duration;
-      }
-    });
-
-    function fmt(s) {
-      const m = Math.floor(s / 60);
-      const sec = Math.floor(s % 60).toString().padStart(2, '0');
-      return `${m}:${sec}`;
-    }
-
-    // AI & Night Controls
-    document.getElementById('btnFindHook').addEventListener('click', () => analyzeBestHook(false));
-
-    document.getElementById('btnStabilize').addEventListener('click', () => {
-      state.stabilize = !state.stabilize;
-      document.getElementById('btnStabilize').classList.toggle('active', state.stabilize);
-      document.getElementById('stabStatus').textContent = state.stabilize ? 'ON — Smooth Lock' : 'OFF — Fix Shaky Cam';
-      showToast(state.stabilize ? 'Stabilization ON' : 'Stabilization OFF');
-    });
-
-    document.getElementById('btnAutoColor').addEventListener('click', runAutoColor);
-
-    document.getElementById('btnAutoEdit').addEventListener('click', async () => {
-      if (state.clips.length) await analyzeBestHook(true);
-      state.hookEnabled = true;
-      state.stabilize = true;
-      state.voiceBalance = true;
-      state.trimPercent = 15;
-      document.getElementById('stabStatus').textContent = 'ON — Smooth Lock';
-      document.getElementById('btnStabilize').classList.add('active');
-      document.getElementById('vbStatus').textContent = 'ON — Normalized';
-      document.getElementById('btnVoiceBalance').classList.add('active');
-      document.getElementById('trimSlider').value = 15;
-      document.getElementById('trimVal').textContent = '15%';
-      runAutoColor();
-      applyAudioRouting();
-      showToast('✨ Full AI Auto Edit + Smart Hook Ready!');
-    });
-
-    document.getElementById('trimSlider').addEventListener('input', (e) => {
-      state.trimPercent = Number(e.target.value);
-      document.getElementById('trimVal').textContent = e.target.value + '%';
-    });
-
-    function applyNightMode(silent = false) {
-      state.filter = 'night';
-      state.shadowLift = 55;
-      state.denoise = 45;
-      state.brightness = 122;
-      state.contrast = 116;
-      state.saturation = 112;
-      syncSliders();
-      document.querySelectorAll('#filterGrid .card-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'night'));
-      if (!silent) showToast('🌙 Night & Dark Video Boost Applied!');
-    }
-
-    function runAutoColor() {
-      let chosen = 'cinematic';
-      if (video.videoWidth > 0 && video.readyState >= 2) {
-        try {
-          const tmp = document.createElement('canvas');
-          tmp.width = 32; tmp.height = 32;
-          const tctx = tmp.getContext('2d');
-          tctx.drawImage(video, 0, 0, 32, 32);
-          const data = tctx.getImageData(0, 0, 32, 32).data;
-          let r = 0, g = 0, b = 0, lum = 0, n = data.length / 4;
-          for (let i = 0; i < data.length; i += 4) {
-            r += data[i]; g += data[i+1]; b += data[i+2];
-            lum += 0.299 * data[i] + 0.587 * data[i+1] + 0.114 * data[i+2];
-          }
-          r /= n; g /= n; b /= n; lum /= n;
-          if (lum < 68) return applyNightMode(false);
-          if (g > r + 10 && g > b + 10) chosen = 'green';
-          else if (b > r + 12) chosen = 'cool';
-          else if (r > b + 20) chosen = 'warm';
-          else chosen = 'vivid';
-        } catch (_) {}
-      }
-      state.filter = chosen;
-      state.brightness = 108;
-      state.contrast = 112;
-      state.saturation = 118;
-      syncSliders();
-      document.getElementById('colorDetectStatus').textContent = 'Applied: ' + chosen.toUpperCase();
-      document.querySelectorAll('#filterGrid .card-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === chosen));
-      showToast('Auto Color: ' + chosen.toUpperCase());
-    }
-
-    function syncSliders() {
-      document.getElementById('shadowSlider').value = state.shadowLift;
-      document.getElementById('shadowVal').textContent = state.shadowLift + '%';
-      document.getElementById('denoiseSlider').value = state.denoise;
-      document.getElementById('denoiseVal').textContent = state.denoise + '%';
-      document.getElementById('brightSlider').value = state.brightness;
-      document.getElementById('brightVal').textContent = state.brightness + '%';
-      document.getElementById('contrastSlider').value = state.contrast;
-      document.getElementById('contrastVal').textContent = state.contrast + '%';
-      document.getElementById('satSlider').value = state.saturation;
-      document.getElementById('satVal').textContent = state.saturation + '%';
-    }
-
-    document.querySelectorAll('#filterGrid .card-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('#filterGrid .card-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.filter = btn.dataset.filter;
-        if (state.filter === 'night' || state.filter === 'darkpro') {
-          state.shadowLift = Math.max(state.shadowLift, 50);
-          state.denoise = Math.max(state.denoise, 40);
-          syncSliders();
-        }
-        showToast('Filter: ' + btn.textContent.trim());
-      });
-    });
-
-    ['shadowSlider', 'denoiseSlider', 'brightSlider', 'contrastSlider', 'satSlider'].forEach(id => {
-      document.getElementById(id).addEventListener('input', () => {
-        state.shadowLift = Number(document.getElementById('shadowSlider').value);
-        state.denoise = Number(document.getElementById('denoiseSlider').value);
-        state.brightness = Number(document.getElementById('brightSlider').value);
-        state.contrast = Number(document.getElementById('contrastSlider').value);
-        state.saturation = Number(document.getElementById('satSlider').value);
-        syncSliders();
-      });
-    });
-
-    document.getElementById('btnAutoNight').addEventListener('click', () => applyNightMode(false));
-    document.getElementById('btnAutoBright').addEventListener('click', () => {
-      state.brightness = 115;
-      syncSliders();
-      showToast('☀ Auto Brightness Set');
-    });
-
-    // Captions
-    document.getElementById('btnGenCap').addEventListener('click', () => {
-      const txt = 'দেখুন কিভাবে AI দিয়ে মাত্র ৩ সেকেন্ডে প্রফেশনাল ভিডিও এডিট করবেন! Watch till the end!';
-      document.getElementById('capText').value = txt;
-      state.captionText = txt;
-      state.captionsOn = true;
-      document.getElementById('btnCapToggle').textContent = 'Captions: ON';
-      showToast('Bangla + EN Captions Ready');
-    });
-    document.getElementById('btnCapToggle').addEventListener('click', () => {
-      state.captionsOn = !state.captionsOn;
-      document.getElementById('btnCapToggle').textContent = state.captionsOn ? 'Captions: ON' : 'Captions: OFF';
-    });
-    document.getElementById('capText').addEventListener('input', (e) => { state.captionText = e.target.value; });
-    document.querySelectorAll('[data-capstyle]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-capstyle]').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.captionStyle = btn.dataset.capstyle;
-      });
-    });
-
-    // Audio
-    document.getElementById('volSlider').addEventListener('input', (e) => {
-      state.volume = Number(e.target.value);
-      document.getElementById('volVal').textContent = state.volume + '%';
-      applyAudioRouting();
-    });
-    document.getElementById('btnMute').addEventListener('click', () => {
-      state.muted = !state.muted;
-      document.getElementById('btnMute').classList.toggle('active', state.muted);
-      document.getElementById('muteStatus').textContent = state.muted ? 'MUTED' : 'Sound Active';
-      applyAudioRouting();
-    });
-    document.getElementById('btnVoiceBalance').addEventListener('click', () => {
-      state.voiceBalance = !state.voiceBalance;
-      document.getElementById('btnVoiceBalance').classList.toggle('active', state.voiceBalance);
-      document.getElementById('vbStatus').textContent = state.voiceBalance ? 'ON — Normalized' : 'OFF — Normalize';
-      applyAudioRouting();
-      showToast(state.voiceBalance ? 'Auto Voice Balance ON' : 'Auto Voice Balance OFF');
-    });
-
-    // Render loop
-    function drawFrame() {
-      const cw = canvas.width;
-      const ch = canvas.height;
-      ctx.fillStyle = '#000';
-      ctx.fillRect(0, 0, cw, ch);
-
-      if (video.readyState >= 2 && video.videoWidth > 0) {
-        const blurPx = (state.denoise / 100) * 1.1;
-        const filterStr = `${filterPresets[state.filter] || ''} brightness(${state.brightness}%) contrast(${state.contrast}%) saturate(${state.saturation}%) ${blurPx > 0 ? `blur(${blurPx.toFixed(2)}px)` : ''}`.trim();
-        ctx.save();
-        ctx.filter = filterStr || 'none';
-
-        let zoom = state.stabilize ? 1.07 : 1.0;
-        const inHook = state.hookEnabled && video.currentTime >= state.hookStart && video.currentTime <= state.hookEnd;
-        if (inHook) zoom += 0.07;
-
-        const scale = Math.max(cw / video.videoWidth, ch / video.videoHeight) * zoom;
-        const dw = video.videoWidth * scale;
-        const dh = video.videoHeight * scale;
-        ctx.drawImage(video, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
-        ctx.restore();
-
-        // Shadow lift overlay for dark/night videos
-        if (state.shadowLift > 0) {
-          ctx.save();
-          ctx.globalCompositeOperation = 'screen';
-          ctx.fillStyle = `rgba(255, 244, 224, ${(state.shadowLift / 100) * 0.24})`;
-          ctx.fillRect(0, 0, cw, ch);
-          ctx.restore();
-        }
-
-        // 3s Hook badge
-        if (inHook) {
-          const bh = ch * 0.072;
-          ctx.fillStyle = 'rgba(0,0,0,0.72)';
-          ctx.fillRect(0, ch * 0.12, cw, bh);
-          ctx.fillStyle = '#00e5c3';
-          ctx.font = `900 ${Math.round(cw * 0.045)}px sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('🔥 BEST 3s HOOK', cw / 2, ch * 0.12 + bh / 2);
-        }
-
-        // Captions
-        if (state.captionsOn && state.captionText.trim()) {
-          const words = state.captionText.trim().split(/\s+/);
-          const wordsPerChunk = 4;
-          const chunkDuration = 2.2;
-          const totalChunks = Math.max(1, Math.ceil(words.length / wordsPerChunk));
-          const currentIdx = Math.floor((video.currentTime || 0) / chunkDuration) % totalChunks;
-          const chunkWords = words.slice(currentIdx * wordsPerChunk, currentIdx * wordsPerChunk + wordsPerChunk);
-          const activeWordIdx = Math.floor(((video.currentTime || 0) % chunkDuration) / (chunkDuration / Math.max(1, chunkWords.length)));
-
-          const fontSize = Math.round(cw * 0.05);
-          ctx.font = `800 ${fontSize}px sans-serif`;
-          const lineText = chunkWords.join(' ');
-          const y = ch * 0.82;
-          const tw = Math.min(cw * 0.92, ctx.measureText(lineText).width + cw * 0.08);
-
-          ctx.fillStyle = 'rgba(0,0,0,0.64)';
-          ctx.fillRect((cw - tw) / 2, y - fontSize * 0.9, tw, fontSize * 1.8);
-
-          const activeColor = state.captionStyle === 'viral' ? '#ffe600' : (state.captionStyle === 'neon' ? '#00e5c3' : '#ffffff');
-          let cursorX = cw / 2 - (ctx.measureText(lineText).width / 2);
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'middle';
-          chunkWords.forEach((w, idx) => {
-            ctx.fillStyle = idx === activeWordIdx ? activeColor : '#ffffff';
-            ctx.fillText(w, cursorX, y);
-            cursorX += ctx.measureText(w + ' ').width;
-          });
-        }
-      }
-      requestAnimationFrame(drawFrame);
-    }
-
-    // Export (Main Video OR 3s Hook)
-    const exportModal = document.getElementById('exportModal');
-    function openExport(mode) {
-      if (!state.clips.length) return showToast('Upload a video first!');
-      state.exportMode = mode;
-      document.getElementById('exportModalTitle').textContent = mode === 'hook' ? 'Download 3s Hook Video' : 'Export Main Video';
-      exportModal.classList.add('open');
-    }
-
-    document.getElementById('btnOpenExport').addEventListener('click', () => openExport('main'));
-    document.getElementById('btnDownloadHook').addEventListener('click', async () => {
-      if (!state.clips.length) return showToast('Upload a video first!');
-      if (state.hookEnd === 3 && state.hookStart === 0 && video.duration >= 5) {
-        await analyzeBestHook(true);
-      }
-      openExport('hook');
-    });
-
-    function prepareMainAutoEdit() {
-      state.trimPercent = Math.max(state.trimPercent, 15);
-      state.stabilize = true;
-      state.voiceBalance = true;
-      runAutoColor();
-      document.getElementById('trimSlider').value = state.trimPercent;
-      document.getElementById('trimVal').textContent = state.trimPercent + '%';
-      document.getElementById('stabStatus').textContent = 'ON — Smooth Lock';
-      document.getElementById('btnStabilize').classList.add('active');
-      document.getElementById('vbStatus').textContent = 'ON — Normalized';
-      document.getElementById('btnVoiceBalance').classList.add('active');
-      applyAudioRouting();
-      showToast('✂ Main video auto-cut & professionally edited!');
-    }
-
-    document.getElementById('btnEditMainNow').addEventListener('click', prepareMainAutoEdit);
-    document.getElementById('btnEditMainAfterHook').addEventListener('click', () => {
-      prepareMainAutoEdit();
-      openExport('main');
-    });
-
-    document.getElementById('cancelExportBtn').addEventListener('click', () => exportModal.classList.remove('open'));
-    exportModal.addEventListener('click', (e) => { if (e.target === exportModal) exportModal.classList.remove('open'); });
-
-    document.getElementById('res720').addEventListener('click', () => {
-      state.exportRes = '720p';
-      document.getElementById('res720').classList.add('active');
-      document.getElementById('res1080').classList.remove('active');
-    });
-    document.getElementById('res1080').addEventListener('click', () => {
-      state.exportRes = '1080p';
-      document.getElementById('res1080').classList.add('active');
-      document.getElementById('res720').classList.remove('active');
-    });
-
-    document.getElementById('startExportBtn').addEventListener('click', async () => {
-      if (state.isExporting || typeof MediaRecorder === 'undefined') {
-        return showToast('Export not supported in this browser');
-      }
-      initAudio();
-      applyAudioRouting();
-      setCanvasSize(true);
-
-      const isHook = state.exportMode === 'hook';
-      const startSec = isHook ? state.hookStart : 0;
-      const endSec = isHook ? Math.min(video.duration || 3, state.hookEnd) : (video.duration || 0) * (1 - state.trimPercent / 100);
-
-      const btn = document.getElementById('startExportBtn');
-      const bar = document.getElementById('exportProgress');
-      const fill = document.getElementById('exportProgressFill');
-      btn.disabled = true;
-      btn.textContent = 'Exporting...';
-      bar.style.display = 'block';
-      fill.style.width = '5%';
-
-      const stream = canvas.captureStream(30);
-      if (state.audioReady && state.audioDest && state.audioDest.stream.getAudioTracks().length) {
-        stream.addTrack(state.audioDest.stream.getAudioTracks()[0]);
-      }
-
-      const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus') ? 'video/webm;codecs=vp8,opus' : 'video/webm';
-      const recorder = new MediaRecorder(stream, { mimeType: mime });
-      const chunks = [];
-      recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-      recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: 'video/webm' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = isHook
-          ? `AutoCutAI_3sHook_${state.platform}.webm`
-          : `AutoCutAI_MainEdited_${state.platform}_${state.exportRes}.webm`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
-
-        btn.disabled = false;
-        btn.textContent = 'Start Export';
-        bar.style.display = 'none';
-        setCanvasSize(false);
-        state.isExporting = false;
-        exportModal.classList.remove('open');
-
-        if (isHook) {
-          state.hookDownloaded = true;
-          prepareMainAutoEdit();
-          document.getElementById('workflowBanner').classList.add('show');
-          document.getElementById('workflowText').textContent = '✅ 3s Hook downloaded! Main video auto-trimmed & edited.';
-        } else {
-          showToast('✅ Main Edited Video Exported!');
-        }
-      };
-
-      state.isExporting = true;
-      await seekTo(startSec);
-      recorder.start();
-      video.play().catch(() => {});
-
-      const span = Math.max(0.5, endSec - startSec);
-      const timer = setInterval(() => {
-        const pct = Math.min(100, ((video.currentTime - startSec) / span) * 100);
-        fill.style.width = Math.max(5, pct) + '%';
-        if (video.ended || video.currentTime >= endSec - 0.05) {
-          clearInterval(timer);
-          video.pause();
-          recorder.stop();
-        }
-      }, 150);
-    });
-
-    setCanvasSize();
-    requestAnimationFrame(drawFrame);
-  </script>
-</body>
-</html>
+        const AudioCtx = window.AudioContext || window.webkitAudioContext
