@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AutoCut AI — Free Video Editor</title>
+  <style>
+    :root {
+      --bg: #0b0b0f;
+      --surface: #15151d;
+      --surface-2: #1f1f2b;
+      --border: #2b2b3d;
+      --text: #f5f6fa;
+      --muted: #989ab3;
+      --accent: #00e5c3;
+      --accent-2: #6c5ce7;
+      --danger: #ff4757;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.3px;
+    }
+    .brand span {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #00b89c);
+      color: #051613;
+    }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-ai {
+      background: linear-gradient(135deg, var(--accent-2), #a55eea);
+      color: #fff;
+    }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    /* Platform Selector Bar */
+    .platform-bar {
+      display: flex;
+      gap: 6px;
+      padding: 8px 12px;
+      background: var(--bg);
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-bottom: 1px solid var(--border);
+    }
+    .platform-bar::-webkit-scrollbar { display: none; }
+    .pill {
+      white-space: nowrap;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .pill.active {
+      background: rgba(0, 229, 195, 0.14);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Preview Stage */
+    .stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #181826 0%, #0b0b0f 70%);
+    }
+    .canvas-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+      background: #000;
+      border: 1px solid var(--border);
+    }
+    canvas#previewCanvas {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+    }
+    .empty-state {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+      padding: 20px;
+      background: #101018;
+      z-index: 2;
+    }
+    .empty-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      border: 1px solid var(--border);
+    }
+    .status-toast {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 15, 24, 0.92);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 20;
+      display: none;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    }
+
+    /* Playback Bar */
+    .playback-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .play-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: var(--text);
+      color: #000;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .time-text {
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      min-width: 72px;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: var(--surface-2);
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+      flex: 1;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      border: 2px solid #000;
+    }
+
+    /* Tool Panel */
+    .panel {
+      background: var(--surface);
+      height: 215px;
+      overflow-y: auto;
+      padding: 12px 14px;
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .card-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .card-btn.active {
+      border-color: var(--accent);
+      background: rgba(0, 229, 195, 0.12);
+      color: var(--accent);
+    }
+    .card-btn small { font-size: 10px; color: var(--muted); font-weight: 500; }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .control-row label {
+      font-size: 12px;
+      color: var(--muted);
+      min-width: 82px;
+      font-weight: 600;
+    }
+    .control-val {
+      font-size: 12px;
+      color: var(--text);
+      min-width: 38px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Clip strip */
+    .clip-list {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+    .clip-chip {
+      min-width: 110px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .clip-chip.current { border-color: var(--accent); }
+    .clip-chip strong { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .clip-chip span { font-size: 10px; color: var(--muted); }
+    .clip-del {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: rgba(255,71,87,0.2);
+      color: var(--danger);
+      border: none;
+      border-radius: 6px;
+      width: 18px;
+      height: 18px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    /* Caption inputs */
+    textarea.cap-input {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      resize: none;
+      height: 54px;
+      margin-bottom: 8px;
+    }
+
+    /* Bottom Navigation */
+    nav.bottom-nav {
+      display: flex;
+      justify-content: space-around;
+      background: #0e0e14;
+      border-top: 1px solid var(--border);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    .nav-item {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+    .nav-item .ico { font-size: 17px; }
+    .nav-item.active { color: var(--accent); }
+
+    /* Export Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+      padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+    }
+    .modal h3 { font-size: 16px; margin-bottom: 12px; }
+    .progress-bar {
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 12px 0;
+      display: none;
+    }
+    .progress-bar div {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.2s;
+    }
+
+    video#hiddenVideo { display: none; }
+    input[type="file"] { display: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">🎬 <span>AutoCut AI</span></div>
+    <div class="header-actions">
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('fileInput').click()">+ Upload</button>
+      <button class="btn btn-primary btn-sm" onclick="openExportModal()">Export</button>
+    </div>
+    <input type="file" id="fileInput" accept="video/*" multiple />
+  </header>
+
+  <!-- Platform Modes -->
+  <div class="platform-bar" id="platformBar">
+    <div class="pill active" data-platform="yt-shorts" data-ratio="9:16">YouTube Shorts (9:16)</div>
+    <div class="pill" data-platform="yt-long" data-ratio="16:9">YouTube Long (16:9)</div>
+    <div class="pill" data-platform="fb-reels" data-ratio="9:16">Facebook Reels (9:16)</div>
+    <div class="pill" data-platform="fb-long" data-ratio="16:9">Facebook Long (16:9)</div>
+    <div class="pill" data-platform="tiktok" data-ratio="9:16">TikTok Reels (9:16)</div>
+    <div class="pill" data-platform="square" data-ratio="1:1">Square Post (1:1)</div>
+  </div>
+
+  <!-- Preview Stage -->
+  <div class="stage">
+    <div class="status-toast" id="toast">✨ AI Edit Applied!</div>
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="previewCanvas" width="720" height="1280"></canvas>
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">⚡</div>
+        <h3>Upload Video to Auto-Edit</h3>
+        <p style="font-size:12px; color:var(--muted); max-width:250px;">
+          Upload 1 or multiple clips. AI will auto-cut boring parts, add a 3s hook, color grade, stabilize & generate viral captions.
+        </p>
+        <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">Select Video Clips</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Playback Bar -->
+  <div class="playback-bar">
+    <button class="play-btn" id="playBtn" onclick="togglePlay()">▶</button>
+    <input type="range" id="seekBar" min="0" max="100" step="0.1" value="0" />
+    <span class="time-text" id="timeText">0:00 / 0:00</span>
+  </div>
+
+  <!-- Active Tool Panel -->
+  <div class="panel">
+
+    <!-- 1. AI Auto Tab -->
+    <div class="tab-content active" id="tab-ai">
+      <div class="grid-2" style="margin-bottom:8px;">
+        <button class="card-btn" id="btnAutoEdit" onclick="runAutoEdit()" style="background:linear-gradient(135deg, rgba(108,92,231,0.28), rgba(0,229,195,0.22)); border-color:var(--accent);">
+          <span style="font-size:18px;">✨</span>
+          <strong>Full AI Auto Edit</strong>
+          <small>Cut + Hook + Color + Balance</small>
+        </button>
+        <button class="card-btn" id="btnHook" onclick="toggleHook()">
+          <span style="font-size:18px;">🔥</span>
+          <strong>3-Second Hook</strong>
+          <small id="hookStatus">OFF — Tap to Enable</small>
+        </button>
+      </div>
+      <div class="grid-2">
+        <button class="card-btn" id="btnStabilize" onclick="toggleStabilize()">
+          <span style="font-size:18px;">📐</span>
+          <strong>Stabilize Video</strong>
+          <small id="stabStatus">OFF — Fix Shaky Cam</small>
+        </button>
+        <button class="card-btn" id="btnAutoColor" onclick="runAutoColor()">
+          <span style="font-size:18px;">🎨</span>
+          <strong>Auto Color Detect</strong>
+          <small id="colorDetectStatus">Tap to Analyze Frame</small>
+        </button>
+      </div>
+      <div class="control-row" style="margin-top:10px; margin-bottom:0;">
+        <label>Auto-Cut Trim</label>
+        <input type="range" id="trimSlider" min="0" max="40" value="0" oninput="updateTrim(this.value)" />
+        <span class="control-val" id="trimVal">0%</span>
+      </div>
+    </div>
+
+    <!-- 2. Filters & Color Tab -->
+    <div class="tab-content" id="tab-color">
+      <div class="grid-3" id="filterGrid" style="margin-bottom:12px;">
+        <button class="card-btn active" data-filter="none">Natural</button>
+        <button class="card-btn" data-filter="cinematic">Cinematic</button>
+        <button class="card-btn" data-filter="warm">Warm</button>
+        <button class="card-btn" data-filter="cool">Cool</button>
+        <button class="card-btn" data-filter="bw">B & W</button>
+        <button class="card-btn" data-filter="vintage">Vintage</button>
+        <button class="card-btn" data-filter="vivid">Vivid</button>
+        <button class="card-btn" data-filter="green">Emerald</button>
+        <button class="card-btn" data-filter="blue">Ocean Blue</button>
+      </div>
+      <div class="control-row">
+        <label>Brightness</label>
+        <input type="range" id="brightSlider" min="50" max="160" value="100" oninput="updateAdjust()" />
+        <span class="control-val" id="brightVal">100%</span>
+      </div>
+      <div class="control-row">
+        <label>Contrast</label>
+        <input type="range" id="contrastSlider" min="60" max="160" value="100" oninput="updateAdjust()" />
+        <span class="control-val" id="contrastVal">100%</span>
+      </div>
+      <div class="control-row" style="margin-bottom:0;">
+        <label>Saturation</label>
+        <input type="range" id="satSlider" min="0" max="180" value="100" oninput="updateAdjust()" />
+        <span class="control-val" id="satVal">100%</span>
+      </div>
+      <div style="margin-top:8px; text-align:right;">
+        <button class="btn btn-secondary btn-sm" onclick="autoBrightness()">☀ Auto Brightness</button>
+      </div>
+    </div>
+
+    <!-- 3. Captions Tab -->
+    <div class="tab-content" id="tab-captions">
+      <div class="control-row" style="margin-bottom:8px;">
+        <button class="btn btn-ai btn-sm" onclick="generateSampleCaptions('bn-en')">✨ Auto Bangla + EN</button>
+        <button class="btn btn-secondary btn-sm" id="btnCapToggle" onclick="toggleCaptions()">Captions: ON</button>
+      </div>
+      <textarea class="cap-input" id="capText" placeholder="Enter or auto-generate Bangla + English viral captions..." oninput="state.captionText = this.value">AI দিয়ে এক ক্লিকেই অসাধারণ ভিডিও এডিট করুন! Stop scrolling and watch this viral trick.</textarea>
+      <div class="grid-3">
+        <button class="card-btn active" data-capstyle="viral" onclick="setCapStyle('viral', this)">Viral Yellow</button>
+        <button class="card-btn" data-capstyle="neon" onclick="setCapStyle('neon', this)">Neon Cyan</button>
+        <button class="card-btn" data-capstyle="clean" onclick="setCapStyle('clean', this)">Clean White</button>
+      </div>
+    </div>
+
+    <!-- 4. Audio Tab -->
+    <div class="tab-content" id="tab-audio">
+      <div class="control-row">
+        <label>Volume</label>
+        <input type="range" id="volSlider" min="0" max="200" value="100" oninput="updateVolume(this.value)" />
+        <span class="control-val" id="volVal">100%</span>
+      </div>
+      <div class="grid-2">
+        <button class="card-btn" id="btnMute" onclick="toggleMute()">
+          <span style="font-size:18px;">🔇</span>
+          <strong>Mute Audio</strong>
+          <small id="muteStatus">Sound Active</small>
+        </button>
+        <button class="card-btn" id="btnVoiceBalance" onclick="toggleVoiceBalance()">
+          <span style="font-size:18px;">🎙️</span>
+          <strong>Auto Voice Balance</strong>
+          <small id="vbStatus">OFF — Normalize</small>
+        </button>
+      </div>
+    </div>
+
+    <!-- 5. Clips / Join Tab -->
+    <div class="tab-content" id="tab-clips">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span style="font-size:12px; color:var(--muted); font-weight:600;">Joined Timeline Clips (<span id="clipCount">0</span>)</span>
+        <button class="btn btn-primary btn-sm" onclick="document.getElementById('fileInput').click()">+ Join Clip</button>
+      </div>
+      <div class="clip-list" id="clipList">
+        <p style="font-size:12px; color:var(--muted);">No clips yet. Tap "+ Join Clip" to add and merge multiple videos seamlessly.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="switchTab('ai', this)"><span class="ico">✨</span>AI Edit</button>
+    <button class="nav-item" onclick="switchTab('color', this)"><span class="ico">🎨</span>Filters</button>
+    <button class="nav-item" onclick="switchTab('captions', this)"><span class="ico">💬</span>Captions</button>
+    <button class="nav-item" onclick="switchTab('audio', this)"><span class="ico">🔊</span>Audio</button>
+    <button class="nav-item" onclick="switchTab('clips', this)"><span class="ico">🎞️</span>Join Clips</button>
+  </nav>
+
+  <!-- Export Modal -->
+  <div class="modal-backdrop" id="exportModal" onclick="if(event.target===this) closeExportModal()">
+    <div class="modal">
+      <h3>Export Video</h3>
+      <div class="control-row">
+        <label>Aspect Ratio</label>
+        <span id="exportRatioText" style="font-size:12px; color:var(--accent); font-weight:700;">9:16 (Reels / Shorts)</span>
+      </div>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <button class="card-btn active" id="res720" onclick="setExportRes('720p', this)">HD (720p)<small>Fast Export</small></button>
+        <button class="card-btn" id="res1080" onclick="setExportRes('1080p', this)">Full HD (1080p)<small>Crisp Quality</small></button>
+      </div>
+      <div class="progress-bar" id="exportProgress"><div id="exportProgressFill"></div></div>
+      <p id="exportNote" style="font-size:11px; color:var(--muted); margin-bottom:12px;">
+        Renders directly on your device in real time as a WebM video file (free, no watermark).
+      </p>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-secondary" style="flex:1; justify-content:center;" onclick="closeExportModal()">Cancel</button>
+        <button class="btn btn-primary" style="flex:2; justify-content:center;" id="startExportBtn" onclick="startExport()">Start Export</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Source Video -->
+  <video id="hiddenVideo" playsinline crossorigin="anonymous"></video>
+
+  <script>
+    const video = document.getElementById('hiddenVideo');
+    const canvas = document.getElementById('previewCanvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const seekBar = document.getElementById('seekBar');
+    const timeText = document.getElementById('timeText');
+    const playBtn = document.getElementById('playBtn');
+    const emptyState = document.getElementById('emptyState');
+
+    const state = {
+      clips: [],
+      currentClipIndex: 0,
+      ratio: '9:16',
+      platform: 'yt-shorts',
+      filter: 'none',
+      brightness: 100,
+      contrast: 100,
+      saturation: 100,
+      volume: 100,
+      muted: false,
+      voiceBalance: false,
+      hookEnabled: false,
+      stabilize: false,
+      trimPercent: 0,
+      captionsOn: true,
+      captionStyle: 'viral',
+      captionText: "AI দিয়ে এক ক্লিকেই অসাধারণ ভিডিও এডিট করুন! Stop scrolling and watch this viral trick.",
+      exportRes: '720p',
+      isExporting: false,
+      audioCtx: null,
+      gainNode: null,
+      compressor: null,
+      mediaSource: null,
+      audioDest: null
+    };
+
+    const filterPresets = {
+      none: '',
+      cinematic: 'contrast(1.15) saturate(1.1) sepia(0.12)',
+      warm: 'sepia(0.28) saturate(1.25) brightness(1.04)',
+      cool: 'hue-rotate(185deg) saturate(0.85) brightness(1.03)',
+      bw: 'grayscale(1) contrast(1.2)',
+      vintage: 'sepia(0.45) contrast(0.95) brightness(1.06)',
+      vivid: 'saturate(1.45) contrast(1.12)',
+      green: 'hue-rotate(-18deg) saturate(1.25) contrast(1.06)',
+      blue: 'hue-rotate(15deg) saturate(1.2) contrast(1.08)'
+    };
+
+    // Toast Notification
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.style.display = 'none', 2200);
+    }
+
+    // Navigation Tabs
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    // Platform & Ratio Switcher
+    document.querySelectorAll('#platformBar .pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('#platformBar .pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        state.platform = pill.dataset.platform;
+        state.ratio = pill.dataset.ratio;
+        setCanvasSize();
+        showToast(`Mode: ${pill.textContent}`);
+      });
+    });
+
+    function setCanvasSize(forExport = false) {
+      const is1080 = forExport && state.exportRes === '1080p';
+      if (state.ratio === '9:16') {
+        canvas.width = is1080 ? 1080 : 720;
+        canvas.height = is1080 ? 1920 : 1280;
+      } else if (state.ratio === '16:9') {
+        canvas.width = is1080 ? 1920 : 1280;
+        canvas.height = is1080 ? 1080 : 720;
+      } else {
+        canvas.width = is1080 ? 1080 : 720;
+        canvas.height = is1080 ? 1080 : 720;
+      }
+      document.getElementById('exportRatioText').textContent = state.ratio;
+    }
+
+    // Setup Web Audio for Volume Boost & Auto Voice Balance
+    function initAudio() {
+      if (state.audioCtx) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      state.audioCtx = new AudioCtx();
+      state.mediaSource = state.audioCtx.createMediaElementSource(video);
+      state.gainNode = state.audioCtx.createGain();
+      state.compressor = state.audioCtx.createDynamicsCompressor();
+      state.audioDest = state.audioCtx.createMediaStreamDestination();
+
+      state.compressor.threshold.value = -24;
+      state.compressor.knee.value = 30;
+      state.compressor.ratio.value = 12;
+
+      state.mediaSource.connect(state.gainNode);
+      state.gainNode.connect(state.audioCtx.destination);
+      state.gainNode.connect(state.audioDest);
+    }
+
+    function applyAudioRouting() {
+      if (!state.audioCtx) return;
+      state.gainNode.gain.value = state.muted ? 0 : (state.volume / 100);
+      state.mediaSource.disconnect();
+      if (state.voiceBalance) {
+        state.mediaSource.connect(state.compressor);
+        state.compressor.connect(state.gainNode);
+      } else {
+        state.mediaSource.connect(state.gainNode);
+      }
+    }
+
+    // File Upload & Join Multiple Clips
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+      files.forEach(file => {
+        const url = URL.createObjectURL(file);
+        state.clips.push({ name: file.name, url, duration: 0 });
+      });
+      renderClipList();
+      if (state.clips.length === files.length) {
+        loadClip(0);
+      }
+      emptyState.style.display = 'none';
+      showToast(`${files.length} clip(s) added to timeline`);
+      e.target.value = '';
+    });
+
+    function loadClip(index) {
+      if (index < 0 || index >= state.clips.length) return;
+      state.currentClipIndex = index;
+      video.src = state.clips[index].url;
+      video.load();
+      renderClipList();
+    }
+
+    function renderClipList() {
+      const list = document.getElementById('clipList');
+      document.getElementById('clipCount').textContent = state.clips.length;
+      if (!state.clips.length) {
+        list.innerHTML = `<p style="font-size:12px; color:var(--muted);">No clips yet. Tap "+ Join Clip" to add and merge multiple videos.</p>`;
+        return;
+      }
+      list.innerHTML = state.clips.map((c, i) => `
+        <div class="clip-chip ${i === state.currentClipIndex ? 'current' : ''}" onclick="loadClip(${i})">
+          <button class="clip-del" onclick="event.stopPropagation(); removeClip(${i})">×</button>
+          <strong>#${i+1} ${c.name}</strong>
+          <span>Tap to preview</span>
+        </div>
+      `).join('');
+    }
+
+    function removeClip(i) {
+      URL.revokeObjectURL(state.clips[i].url);
+      state.clips.splice(i, 1);
+      if (!state.clips.length) {
+        video.src = '';
+        emptyState.style.display = 'flex';
+      } else {
+        loadClip(Math.min(i, state.clips.length - 1));
+      }
+      renderClipList();
+    }
+
+    // Playback Controls
+    function togglePlay() {
+      if (!state.clips.length) return showToast('Upload a video first!');
+      initAudio();
+      if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+      applyAudioRouting();
+      if (video.paused
