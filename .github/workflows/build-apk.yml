@@ -20,8 +20,15 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare Android SDK packages
+        run: |
+          export ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          export ANDROID_SDK_ROOT=$ANDROID_HOME
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Create WebView Android project
         run: |
@@ -142,4 +149,37 @@ jobs:
               settings.setAllowFileAccess(true);
 
               webView.setWebViewClient(new WebViewClient());
-              webView.setWebChromeClient
+              webView.setWebChromeClient(new WebChromeClient() {
+                @Override
+                public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                  filePathCallback = callback;
+                  filePicker.launch(new String[]{"video/*"});
+                  return true;
+                }
+              });
+
+              webView.loadUrl("https://hossainmdrayhan940-del.github.io/AI-Automatic-Video-Editing-App/");
+            }
+
+            @Override
+            public void onBackPressed() {
+              if (webView != null && webView.canGoBack()) {
+                webView.goBack();
+              } else {
+                super.onBackPressed();
+              }
+            }
+          }
+          EOF
+
+      - name: Generate Gradle Wrapper & Build Debug APK
+        run: |
+          cd android-app
+          gradle wrapper --gradle-version 8.7 --no-daemon
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoCut-AI-debug-apk
+          path: android-app/app/build/outputs/apk/debug/app-debug.apk
