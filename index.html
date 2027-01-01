@@ -1,144 +1,45 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0d1019">
-  <title>Cutline — AI Video Editor</title>
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cutline Web Studio — ভিডিও বানান সহজে</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .hook-link {
+      font-size: 12px; padding: 6px 11px; border-radius: 999px;
+      background: rgba(99, 102, 241, 0.2); color: #c7d2fe;
+      border: 1px solid rgba(99, 102, 241, 0.45); text-decoration: none; font-weight: 700;
+    }
+    .hook-box-inline {
+      margin: 10px 0 12px; padding: 12px; border-radius: 12px;
+      background: #0d1324; border: 1px solid #1e293b;
+    }
+    .hook-box-inline label {
+      display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 6px; font-weight: 600;
+    }
+    .hook-box-inline input {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid #334155; background: #12182b; color: #f8fafc; font-size: 14px;
+    }
+    .hook-hint { margin-top: 6px; font-size: 12px; color: #93c5fd; }
+    .download-link-btn { text-decoration: none; }
+    .dropzone { pointer-events: auto; }
+  </style>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="index.html">✂ Cutline</a>
-    <nav>
-      <a class="nav-link active" href="index.html">ভিডিও এডিটর</a>
-      <a class="nav-link" href="hook.html">হুক তৈরি</a>
-    </nav>
-  </header>
-
-  <main class="container">
-    <section class="hero">
-      <span class="eyebrow">YOUR CREATIVE VIDEO STUDIO</span>
-      <h1>তোমার ভিডিও, <span>তোমার গল্প।</span></h1>
-      <p>ভিডিও যোগ করো, ক্লিপ সাজাও এবং MP4 হিসেবে এক্সপোর্ট করো।</p>
-    </section>
-
-    <section class="panel">
-      <div class="section-heading">
-        <div>
-          <h2>ভিডিও যোগ করো</h2>
-          <p>এক বা একাধিক ভিডিও নির্বাচন করতে পারো।</p>
-        </div>
-        <span class="step">01</span>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">C cutline.</div>
+      <div class="top-actions">
+        <a class="hook-link" href="hook.html">✦ Hook Studio</a>
+        <div class="pill">Smooth Lock • Smart AI • Dual Volume</div>
       </div>
+    </div>
 
-      <label class="dropzone" id="dropzone" for="videoInput">
-        <span class="upload-icon">＋</span>
-        <strong>ভিডিও নির্বাচন করো</strong>
-        <small>MP4, WebM, MOV সহ ব্রাউজার-সমর্থিত ভিডিও</small>
-        <span class="upload-button">ফাইল বেছে নাও</span>
-      </label>
-      <input id="videoInput" type="file" accept="video/*" multiple hidden>
+    <h1>ভিডিও বানান সহজে।</h1>
+    <p class="sub">ক্লিপ যোগ করুন, নড়াচড়া স্থির রাখুন, অরিজিনাল ও মিউজিক ভলিউম মিক্স করে স্মুথ ভিডিও বানান।</p>
 
-      <div class="summary">
-        <strong id="clipCount">০টি ক্লিপ</strong>
-        <span id="totalDuration">মোট সময়: 00:00</span>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="section-heading">
-        <div>
-          <h2>ভিডিও প্রিভিউ</h2>
-          <p>নির্বাচিত ভিডিও এখানে চালিয়ে দেখো।</p>
-        </div>
-        <span class="step">02</span>
-      </div>
-
-      <div class="preview-frame">
-        <video id="previewVideo" controls playsinline preload="metadata"></video>
-        <div class="preview-empty" id="previewEmpty">
-          <span class="play-symbol">▶</span>
-          <strong>তোমার ভিডিও প্রিভিউ</strong>
-          <small>প্রথম ক্লিপ নির্বাচন করলে এখানে দেখা যাবে</small>
-        </div>
-      </div>
-      <p class="preview-name" id="previewName">কোনো ভিডিও নির্বাচন করা হয়নি</p>
-    </section>
-
-    <section class="panel">
-      <div class="section-heading">
-        <div>
-          <h2>তোমার ক্লিপগুলো</h2>
-          <p>উপর-নিচ বাটন দিয়ে ক্লিপের ক্রম পরিবর্তন করো।</p>
-        </div>
-        <span class="step">03</span>
-      </div>
-      <div id="clipList" class="clip-list">
-        <p class="empty-list">এখনো কোনো ভিডিও যোগ করা হয়নি।</p>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="section-heading">
-        <div>
-          <h2>এক্সপোর্ট সেটিংস</h2>
-          <p>ভিডিওর অনুপাত ও মান নির্বাচন করো।</p>
-        </div>
-        <span class="step">04</span>
-      </div>
-
-      <div class="settings-grid">
-        <label class="field">
-          <span>ভিডিও ফরম্যাট</span>
-          <select id="ratio">
-            <option value="original">মূল অনুপাত</option>
-            <option value="16:9">YouTube — 16:9</option>
-            <option value="9:16">Reels / Shorts — 9:16</option>
-            <option value="1:1">Square — 1:1</option>
-          </select>
-        </label>
-
-        <label class="field">
-          <span>ভিডিও কোয়ালিটি</span>
-          <select id="quality">
-            <option value="28">কম — ছোট ফাইল</option>
-            <option value="23" selected>ভালো — সাজেস্টেড</option>
-            <option value="18">উচ্চ — বড় ফাইল</option>
-          </select>
-        </label>
-      </div>
-
-      <label class="field music-field">
-        <span>ব্যাকগ্রাউন্ড মিউজিক (ঐচ্ছিক)</span>
-        <input id="musicInput" type="file" accept="audio/*">
-        <small>মিউজিক দিলে এক্সপোর্টে সেটি ব্যবহার হবে।</small>
-      </label>
-
-      <button id="exportBtn" class="primary-button" disabled>
-        <span>✦</span> ভিডিও এক্সপোর্ট করো
-      </button>
-
-      <div id="progressWrap" class="progress-wrap" hidden>
-        <div class="progress-info">
-          <span id="progressLabel">প্রস্তুত হচ্ছে...</span>
-          <strong id="progressPercent">0%</strong>
-        </div>
-        <div class="progress-track">
-          <div id="progressBar" class="progress-bar"></div>
-        </div>
-      </div>
-
-      <a id="downloadBtn" class="download-button" hidden download="cutline-video.mp4">
-        ⬇ MP4 ভিডিও ডাউনলোড করো
-      </a>
-
-      <p id="status" class="status" role="status">প্রথমে একটি ভিডিও নির্বাচন করো।</p>
-      <p class="notice">নোট: এক্সপোর্ট ফোনের ব্রাউজারেই হয়। বড় ভিডিওতে সময় লাগতে পারে।</p>
-    </section>
-
-    <footer>Cutline · Create something meaningful.</footer>
-  </main>
-</body>
-</html>
+    <section class="card">
+      <div class="card-
