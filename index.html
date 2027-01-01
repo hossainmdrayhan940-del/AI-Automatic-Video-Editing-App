@@ -218,7 +218,8 @@
       sourceUrl: '', duration: 0, segments: [], activeIdx: 0,
       volume: 1, muted: false, speed: 1, fx: 'none', animZoom: false,
       overlayText: '', hookStart: 0, exporting: false,
-      audioCtx: null, audioDest: null, vidGain: null, audGain: null, audioReady: false
+      audioCtx: null, audioDest: null, vidGain: null, audGain: null,
+      vidConnected: false, audConnected: false
     };
 
     const toast = (m) => {
@@ -232,18 +233,29 @@
     };
 
     function initAudio() {
-      if (state.audioReady) return;
       try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        const ac = new AC();
-        const vSrc = ac.createMediaElementSource(vid);
-        const aSrc = ac.createMediaElementSource(aud);
-        state.vidGain = ac.createGain();
-        state.audGain = ac.createGain();
-        state.audioDest = ac.createMediaStreamDestination();
-        vSrc.connect(state.vidGain); state.vidGain.connect(ac.destination); state.vidGain.connect(state.audioDest);
-        aSrc.connect(state.audGain); state.audGain.connect(ac.destination); state.audGain.connect(state.audioDest);
-        state.audioCtx = ac; state.audioReady = true;
+        if (!state.audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          state.audioCtx = new AC();
+          state.audioDest = state.audioCtx.createMediaStreamDestination();
+        }
+        if (!state.vidConnected && vid.src) {
+          const vSrc = state.audioCtx.createMediaElementSource(vid);
+          state.vidGain = state.audioCtx.createGain();
+          vSrc.connect(state.vidGain);
+          state.vidGain.connect(state.audioCtx.destination);
+          state.vidGain.connect(state.audioDest);
+          state.vidConnected = true;
+        }
+        if (!state.audConnected && aud.src) {
+          const aSrc = state.audioCtx.createMediaElementSource(aud);
+          state.audGain = state.audioCtx.createGain();
+          aSrc.connect(state.audGain);
+          state.audGain.connect(state.audioCtx.destination);
+          state.audGain.connect(state.audioDest);
+          state.audConnected = true;
+        }
       } catch (_) {}
     }
 
@@ -252,10 +264,23 @@
       vid.volume = Math.min(1, state.volume);
       aud.muted = state.muted;
       aud.volume = state.muted ? 0 : 0.8;
-      if (state.audioReady) {
-        state.vidGain.gain.value = state.muted ? 0 : state.volume;
-        state.audGain.gain.value = state.muted ? 0 : 0.8;
-      }
+      if (state.vidGain) state.vidGain.gain.value = state.muted ? 0 : state.volume;
+      if (state.audGain) state.audGain.gain.value = state.muted ? 0 : 0.8;
+    }
+
+    function seekExact(sec) {
+      return new Promise((resolve) => {
+        const target = Math.max(0, sec || 0);
+        if (Math.abs(vid.currentTime - target) < 0.05) return resolve();
+        const done = () => {
+          vid.removeEventListener('seeked', done);
+          clearTimeout(timer);
+          resolve();
+        };
+        const timer = setTimeout(done, 800);
+        vid.addEventListener('seeked', done, { once: true });
+        vid.currentTime = target;
+      });
     }
 
     function pickVideo() { vidInput.value = ''; vidInput.click(); }
@@ -273,7 +298,7 @@
     };
 
     vid.onloadedmetadata = () => {
-      state.duration = vid.duration || 10;
+      state.duration = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 10;
       state.segments = [{ start: 0, end: state.duration, speed: 1, fx: 'none' }];
       state.activeIdx = 0;
       renderTrack();
@@ -301,7 +326,7 @@
 
     function updateMeta() {
       const seg = state.segments[state.activeIdx];
-      const dur = Number.isFinite(vid.duration) ? vid.duration : state.duration;
+      const dur = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : state.duration;
       document.getElementById('activeMeta').textContent = `Clip ${state.activeIdx + 1} • ${state.speed.toFixed(2)}x`;
       document.getElementById('timeLabel').textContent = `${fmt(vid.currentTime)} / ${fmt(dur)}`;
       if (seg) {
@@ -357,8 +382,10 @@
     audInput.onchange = (e) => {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
+      aud.pause();
       if (aud.src) URL.revokeObjectURL(aud.src);
       aud.src = URL.createObjectURL(f); aud.load();
+      initAudio(); applyAudio();
       document.getElementById('audioTrack').textContent = '🎵 ' + f.name;
       toast('Audio added');
     };
@@ -393,8 +420,9 @@
     });
 
     function setHook3s() {
-      if (!state.duration) return toast('Upload video first');
-      state.hookStart = Math.max(0, Math.min(vid.currentTime, Math.max(0, state.duration - 3)));
+      const dur = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : state.duration;
+      if (!dur) return toast('Upload video first');
+      state.hookStart = Math.max(0, Math.min(vid.currentTime, Math.max(0, dur - 3)));
       toast(`3s Hook set @ ${fmt(state.hookStart)}`);
       exportVideo(true);
     }
@@ -410,7 +438,8 @@
 
     document.getElementById('btnPlay').onclick = async () => {
       if (!state.sourceUrl) return toast('Upload video first');
-      initAudio(); if (state.audioCtx && state.audioCtx.state === 'suspended') await state.audioCtx.resume().catch(() => {});
+      initAudio();
+      if (state.audioCtx && state.audioCtx.state === 'suspended') await state.audioCtx.resume().catch(() => {});
       applyAudio();
       if (vid.paused) {
         vid.playbackRate = state.speed;
@@ -425,7 +454,7 @@
 
     vid.ontimeupdate = () => {
       updateMeta();
-      const dur = Number.isFinite(vid.duration) ? vid.duration : state.duration;
+      const dur = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : state.duration;
       const seg = state.segments[state.activeIdx];
       const reachedEnd = (dur > 0 && vid.currentTime >= dur - 0.08) || (seg && vid.currentTime >= seg.end - 0.05);
 
@@ -482,7 +511,9 @@
 
     async function exportVideo(isHook) {
       if (!state.sourceUrl || state.exporting || typeof MediaRecorder === 'undefined') return;
-      initAudio(); applyAudio();
+      initAudio();
+      if (state.audioCtx && state.audioCtx.state === 'suspended') await state.audioCtx.resume().catch(() => {});
+      applyAudio();
       const uhd = document.getElementById('qualitySel').value === '1080';
       cv.width = uhd ? 1080 : 720; cv.height = uhd ? 1920 : 1280;
       const dur = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : state.duration;
@@ -490,11 +521,10 @@
       const end = isHook ? Math.min(dur, start + 3) : Math.min(dur, state.segments[state.segments.length - 1]?.end || dur);
       const span = Math.max(0.5, end - start);
 
-      vid.currentTime = start;
-      await new Promise(r => setTimeout(r, 200));
+      await seekExact(start);
 
       const stream = cv.captureStream(30);
-      if (state.audioReady && state.audioDest.stream.getAudioTracks().length) {
+      if (state.audioDest && state.audioDest.stream.getAudioTracks().length) {
         stream.addTrack(state.audioDest.stream.getAudioTracks()[0]);
       }
       const mime = ['video/webm;codecs=vp8,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
