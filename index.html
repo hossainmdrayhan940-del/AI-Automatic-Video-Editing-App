@@ -14,6 +14,7 @@
       --muted: #989ab3;
       --accent: #00e5c3;
       --accent-2: #6c5ce7;
+      --warn: #ffb300;
       --danger: #ff4757;
     }
 
@@ -48,19 +49,20 @@
     .btn {
       border: none;
       border-radius: 10px;
-      padding: 8px 13px;
-      font-size: 13px;
+      padding: 8px 12px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
     .btn:active { transform: scale(0.96); }
     .btn-primary { background: linear-gradient(135deg, var(--accent), #00b89c); color: #051613; }
     .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
     .btn-ai { background: linear-gradient(135deg, var(--accent-2), #a55eea); color: #fff; }
-    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-warn { background: linear-gradient(135deg, #ff9f1a, #ff5e00); color: #120800; }
+    .btn-sm { padding: 6px 10px; font-size: 11px; border-radius: 8px; }
 
     .platform-bar {
       display: flex;
@@ -94,7 +96,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 12px;
+      padding: 10px 12px;
       position: relative;
       overflow: hidden;
       background: radial-gradient(circle at center, #181826 0%, #0b0b0f 70%);
@@ -113,12 +115,7 @@
       background: #000;
       border: 1px solid var(--border);
     }
-    canvas#previewCanvas {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      display: block;
-    }
+    canvas#previewCanvas { width: 100%; height: 100%; object-fit: contain; display: block; }
     .empty-state {
       position: absolute;
       inset: 0;
@@ -149,7 +146,7 @@
       top: 64px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 15, 24, 0.95);
+      background: rgba(15, 15, 24, 0.96);
       border: 1px solid var(--accent);
       color: var(--accent);
       padding: 7px 14px;
@@ -158,8 +155,22 @@
       font-weight: 700;
       z-index: 100;
       display: none;
-      white-space: nowrap;
+      max-width: 92vw;
+      text-align: center;
     }
+
+    .workflow-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 12px;
+      background: rgba(255, 179, 0, 0.14);
+      border-top: 1px solid rgba(255, 179, 0, 0.4);
+      font-size: 11px;
+      color: #ffd56b;
+    }
+    .workflow-banner.show { display: flex; }
 
     .playback-bar {
       display: flex;
@@ -185,7 +196,7 @@
       justify-content: center;
       flex-shrink: 0;
     }
-    .time-text { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 72px; }
+    .time-text { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 74px; }
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
@@ -207,7 +218,7 @@
 
     .panel {
       background: var(--surface);
-      height: 220px;
+      height: 235px;
       overflow-y: auto;
       padding: 12px 14px;
     }
@@ -220,14 +231,14 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 10px 8px;
+      padding: 9px 7px;
       color: var(--text);
       font-size: 12px;
       font-weight: 600;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       cursor: pointer;
       text-align: center;
     }
@@ -238,15 +249,25 @@
     }
     .card-btn small { font-size: 10px; color: var(--muted); font-weight: 500; }
 
+    .hook-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 10px;
+      margin-top: 8px;
+    }
+    .hook-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .hook-meta { font-size: 11px; color: var(--accent); font-weight: 700; }
+
     .control-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 10px;
+      margin-bottom: 9px;
     }
-    .control-row label { font-size: 12px; color: var(--muted); min-width: 82px; font-weight: 600; }
-    .control-val { font-size: 12px; color: var(--text); min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+    .control-row label { font-size: 12px; color: var(--muted); min-width: 88px; font-weight: 600; }
+    .control-val { font-size: 12px; color: var(--text); min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
 
     .clip-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
     .clip-chip {
@@ -381,12 +402,17 @@
       <div class="empty-state" id="emptyState">
         <div class="empty-icon">⚡</div>
         <h3>Upload Video to Auto-Edit</h3>
-        <p style="font-size:12px; color:var(--muted); max-width:250px;">
-          Upload 1 or multiple clips. AI will auto-cut boring parts, add a 3s hook, color grade, stabilize &amp; generate viral captions.
+        <p style="font-size:12px; color:var(--muted); max-width:265px;">
+          5s–10m ভিডিও আপলোড করুন। AI সেরা অংশ খুঁজে ৩s হুক বানাবে, হুক ডাউনলোডের পর মূল ভিডিও প্রফেশনালভাবে কাটবে, আর রাত/অন্ধকার ভিডিও ফিক্স করবে।
         </p>
         <button class="btn btn-primary" id="btnSelectEmpty">Select Video Clips</button>
       </div>
     </div>
+  </div>
+
+  <div class="workflow-banner" id="workflowBanner">
+    <span id="workflowText">✅ Hook downloaded! Ready to auto-edit main video.</span>
+    <button class="btn btn-warn btn-sm" id="btnEditMainAfterHook">Auto-Edit Main Video</button>
   </div>
 
   <div class="playback-bar">
@@ -396,41 +422,56 @@
   </div>
 
   <div class="panel">
+    <!-- 1. AI Auto Tab -->
     <div class="tab-content active" id="tab-ai">
       <div class="grid-2" style="margin-bottom:8px;">
         <button class="card-btn" id="btnAutoEdit" style="background:linear-gradient(135deg, rgba(108,92,231,0.28), rgba(0,229,195,0.22)); border-color:var(--accent);">
-          <span style="font-size:18px;">✨</span>
+          <span style="font-size:17px;">✨</span>
           <strong>Full AI Auto Edit</strong>
-          <small>Cut + Hook + Color + Balance</small>
+          <small>Cut + Hook + Color + Night</small>
         </button>
-        <button class="card-btn" id="btnHook">
-          <span style="font-size:18px;">🔥</span>
-          <strong>3-Second Hook</strong>
-          <small id="hookStatus">OFF — Tap to Enable</small>
+        <button class="card-btn" id="btnFindHook">
+          <span style="font-size:17px;">🎯</span>
+          <strong>Analyze Best 3s Hook</strong>
+          <small id="hookScanStatus">5s–10m Smart Scan</small>
         </button>
       </div>
+
       <div class="grid-2">
         <button class="card-btn" id="btnStabilize">
-          <span style="font-size:18px;">📐</span>
+          <span style="font-size:17px;">📐</span>
           <strong>Stabilize Video</strong>
           <small id="stabStatus">OFF — Fix Shaky Cam</small>
         </button>
         <button class="card-btn" id="btnAutoColor">
-          <span style="font-size:18px;">🎨</span>
+          <span style="font-size:17px;">🎨</span>
           <strong>Auto Color Detect</strong>
           <small id="colorDetectStatus">Tap to Analyze Frame</small>
         </button>
       </div>
-      <div class="control-row" style="margin-top:10px; margin-bottom:0;">
-        <label>Auto-Cut Trim</label>
-        <input type="range" id="trimSlider" min="0" max="40" value="0" />
-        <span class="control-val" id="trimVal">0%</span>
+
+      <div class="hook-box">
+        <div class="hook-top">
+          <span class="hook-meta" id="hookRangeLabel">Hook: Not scanned yet (0s–3s default)</span>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-ai btn-sm" id="btnDownloadHook">⬇ 3s Hook</button>
+            <button class="btn btn-primary btn-sm" id="btnEditMainNow">✂ Edit Main</button>
+          </div>
+        </div>
+        <div class="control-row" style="margin-bottom:0;">
+          <label>Auto-Cut Trim</label>
+          <input type="range" id="trimSlider" min="0" max="40" value="0" />
+          <span class="control-val" id="trimVal">0%</span>
+        </div>
       </div>
     </div>
 
+    <!-- 2. Filters & Night/Dark Tab -->
     <div class="tab-content" id="tab-color">
-      <div class="grid-3" id="filterGrid" style="margin-bottom:12px;">
+      <div class="grid-3" id="filterGrid" style="margin-bottom:10px;">
         <button class="card-btn active" data-filter="none">Natural</button>
+        <button class="card-btn" data-filter="night">🌙 Night Boost</button>
+        <button class="card-btn" data-filter="darkpro">🔦 Dark Pro</button>
         <button class="card-btn" data-filter="cinematic">Cinematic</button>
         <button class="card-btn" data-filter="warm">Warm</button>
         <button class="card-btn" data-filter="cool">Cool</button>
@@ -440,9 +481,20 @@
         <button class="card-btn" data-filter="green">Emerald</button>
         <button class="card-btn" data-filter="blue">Ocean Blue</button>
       </div>
+
+      <div class="control-row">
+        <label>Shadow Lift</label>
+        <input type="range" id="shadowSlider" min="0" max="100" value="0" />
+        <span class="control-val" id="shadowVal">0%</span>
+      </div>
+      <div class="control-row">
+        <label>Night Denoise</label>
+        <input type="range" id="denoiseSlider" min="0" max="100" value="0" />
+        <span class="control-val" id="denoiseVal">0%</span>
+      </div>
       <div class="control-row">
         <label>Brightness</label>
-        <input type="range" id="brightSlider" min="50" max="160" value="100" />
+        <input type="range" id="brightSlider" min="50" max="180" value="100" />
         <span class="control-val" id="brightVal">100%</span>
       </div>
       <div class="control-row">
@@ -455,11 +507,13 @@
         <input type="range" id="satSlider" min="0" max="180" value="100" />
         <span class="control-val" id="satVal">100%</span>
       </div>
-      <div style="margin-top:8px; text-align:right;">
+      <div style="margin-top:8px; display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-warn btn-sm" id="btnAutoNight">🌙 Auto Night Fix</button>
         <button class="btn btn-secondary btn-sm" id="btnAutoBright">☀ Auto Brightness</button>
       </div>
     </div>
 
+    <!-- 3. Captions Tab -->
     <div class="tab-content" id="tab-captions">
       <div class="control-row" style="margin-bottom:8px;">
         <button class="btn btn-ai btn-sm" id="btnGenCap">✨ Auto Bangla + EN</button>
@@ -473,6 +527,7 @@
       </div>
     </div>
 
+    <!-- 4. Audio Tab -->
     <div class="tab-content" id="tab-audio">
       <div class="control-row">
         <label>Volume</label>
@@ -493,6 +548,7 @@
       </div>
     </div>
 
+    <!-- 5. Clips / Join Tab -->
     <div class="tab-content" id="tab-clips">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
         <span style="font-size:12px; color:var(--muted); font-weight:600;">Joined Timeline Clips (<span id="clipCount">0</span>)</span>
@@ -506,7 +562,7 @@
 
   <nav class="bottom-nav">
     <button class="nav-item active" data-tab="ai"><span class="ico">✨</span>AI Edit</button>
-    <button class="nav-item" data-tab="color"><span class="ico">🎨</span>Filters</button>
+    <button class="nav-item" data-tab="color"><span class="ico">🌙</span>Filters</button>
     <button class="nav-item" data-tab="captions"><span class="ico">💬</span>Captions</button>
     <button class="nav-item" data-tab="audio"><span class="ico">🔊</span>Audio</button>
     <button class="nav-item" data-tab="clips"><span class="ico">🎞️</span>Join Clips</button>
@@ -514,7 +570,7 @@
 
   <div class="modal-backdrop" id="exportModal">
     <div class="modal">
-      <h3>Export Video</h3>
+      <h3 id="exportModalTitle">Export Main Video</h3>
       <div class="control-row">
         <label>Aspect Ratio</label>
         <span id="exportRatioText" style="font-size:12px; color:var(--accent); font-weight:700;">9:16</span>
@@ -525,7 +581,7 @@
       </div>
       <div class="progress-bar" id="exportProgress"><div id="exportProgressFill"></div></div>
       <p id="exportNote" style="font-size:11px; color:var(--muted); margin-bottom:12px;">
-        Renders directly on your device in real time as a WebM video file (free, no watermark).
+        Renders directly on your device as a WebM video file (free, no watermark).
       </p>
       <div style="display:flex; gap:8px;">
         <button class="btn btn-secondary" style="flex:1; justify-content:center;" id="cancelExportBtn">Cancel</button>
@@ -555,16 +611,22 @@
       brightness: 100,
       contrast: 100,
       saturation: 100,
+      shadowLift: 0,
+      denoise: 0,
       volume: 100,
       muted: false,
       voiceBalance: false,
       hookEnabled: false,
+      hookStart: 0,
+      hookEnd: 3,
+      hookDownloaded: false,
       stabilize: false,
       trimPercent: 0,
       captionsOn: true,
       captionStyle: 'viral',
       captionText: "AI দিয়ে এক ক্লিকেই অসাধারণ ভিডিও এডিট করুন! Stop scrolling and watch this viral trick.",
       exportRes: '720p',
+      exportMode: 'main', // 'main' | 'hook'
       isExporting: false,
       audioReady: false,
       audioCtx: null,
@@ -576,6 +638,8 @@
 
     const filterPresets = {
       none: '',
+      night: 'brightness(1.26) contrast(1.18) saturate(1.15) hue-rotate(-8deg)',
+      darkpro: 'brightness(1.38) contrast(1.24) saturate(1.08)',
       cinematic: 'contrast(1.15) saturate(1.1) sepia(0.12)',
       warm: 'sepia(0.28) saturate(1.25) brightness(1.04)',
       cool: 'hue-rotate(185deg) saturate(0.85) brightness(1.03)',
@@ -592,14 +656,13 @@
       el.textContent = msg;
       el.style.display = 'block';
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2400);
+      toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2600);
     }
 
     function openFilePicker() {
       fileInput.value = '';
       fileInput.click();
     }
-
     ['btnUploadTop', 'btnSelectEmpty', 'btnJoinClip'].forEach(id => {
       document.getElementById(id).addEventListener('click', openFilePicker);
     });
@@ -615,7 +678,7 @@
       });
     });
 
-    // Platform ratio
+    // Platform
     document.querySelectorAll('#platformBar .pill').forEach(pill => {
       pill.addEventListener('click', () => {
         document.querySelectorAll('#platformBar .pill').forEach(p => p.classList.remove('active'));
@@ -642,7 +705,7 @@
       document.getElementById('exportRatioText').textContent = state.ratio;
     }
 
-    // Safe Web Audio setup (won't break video playback on mobile)
+    // Audio
     function initAudio() {
       if (state.audioReady) return;
       try {
@@ -662,9 +725,7 @@
         state.gainNode.connect(state.audioCtx.destination);
         state.gainNode.connect(state.audioDest);
         state.audioReady = true;
-      } catch (err) {
-        state.audioReady = false;
-      }
+      } catch (_) { state.audioReady = false; }
     }
 
     function applyAudioRouting() {
@@ -689,13 +750,12 @@
       if (!files.length) return;
       const startLen = state.clips.length;
       files.forEach(file => {
-        const url = URL.createObjectURL(file);
-        state.clips.push({ name: file.name || 'Video Clip', url });
+        state.clips.push({ name: file.name || 'Video Clip', url: URL.createObjectURL(file) });
       });
       emptyState.classList.add('hidden');
       renderClipList();
       loadClip(startLen === 0 ? 0 : state.currentClipIndex);
-      showToast(files.length + ' clip(s) loaded!');
+      showToast(files.length + ' clip(s) loaded! Analyzing...');
     });
 
     function loadClip(index) {
@@ -708,12 +768,11 @@
       renderClipList();
     }
 
-    video.addEventListener('loadeddata', () => {
+    video.addEventListener('loadedmetadata', () => {
       emptyState.classList.add('hidden');
-      if (video.videoWidth && video.videoHeight) {
-        if (video.videoWidth > video.videoHeight && state.ratio === '9:16') {
-          showToast('Tip: Switch to 16:9 for landscape video');
-        }
+      const dur = video.duration || 0;
+      if (dur >= 5) {
+        analyzeBestHook(true);
       }
     });
 
@@ -735,16 +794,8 @@
           <span>Tap to preview</span>
         </div>
       `).join('');
-
-      list.querySelectorAll('.clip-chip').forEach(chip => {
-        chip.addEventListener('click', () => loadClip(Number(chip.dataset.idx)));
-      });
-      list.querySelectorAll('.clip-del').forEach(del => {
-        del.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          removeClip(Number(del.dataset.del));
-        });
-      });
+      list.querySelectorAll('.clip-chip').forEach(chip => chip.addEventListener('click', () => loadClip(Number(chip.dataset.idx))));
+      list.querySelectorAll('.clip-del').forEach(del => del.addEventListener('click', (ev) => { ev.stopPropagation(); removeClip(Number(del.dataset.del)); }));
     }
 
     function escapeHtml(s) {
@@ -764,6 +815,78 @@
       renderClipList();
     }
 
+    // Smart 3s Hook Analyzer (5s to 10m+)
+    async function analyzeBestHook(silent = false) {
+      const dur = video.duration;
+      if (!dur || !isFinite(dur) || dur < 4) {
+        if (!silent) showToast('Upload a video (5s–10m) first!');
+        return;
+      }
+      const maxStart = Math.max(0, dur - 3);
+      const samples = Math.min(18, Math.max(5, Math.floor(dur / 12)));
+      const tmp = document.createElement('canvas');
+      tmp.width = 48; tmp.height = 27;
+      const tctx = tmp.getContext('2d');
+
+      let prev = null;
+      let bestScore = -1;
+      let bestTime = 0;
+      let avgLum = 0;
+      const origTime = video.currentTime;
+      const wasPlaying = !video.paused;
+      video.pause();
+
+      for (let i = 0; i < samples; i++) {
+        const t = Math.min(maxStart, (i / Math.max(1, samples - 1)) * maxStart);
+        await seekTo(t);
+        try {
+          tctx.drawImage(video, 0, 0, 48, 27);
+          const data = tctx.getImageData(0, 0, 48, 27).data;
+          let diff = 0, lum = 0;
+          for (let p = 0; p < data.length; p += 4) {
+            const y = 0.299 * data[p] + 0.587 * data[p+1] + 0.114 * data[p+2];
+            lum += y;
+            if (prev) diff += Math.abs(y - prev[p / 4]);
+          }
+          lum /= (data.length / 4);
+          avgLum += lum;
+          const score = (diff / (data.length / 4)) + (lum > 45 && lum < 230 ? 8 : 0);
+          if (score > bestScore) { bestScore = score; bestTime = t; }
+          prev = new Float32Array(data.length / 4);
+          for (let p = 0; p < data.length; p += 4) prev[p / 4] = 0.299 * data[p] + 0.587 * data[p+1] + 0.114 * data[p+2];
+        } catch (_) {}
+      }
+
+      avgLum /= samples;
+      state.hookStart = Number(bestTime.toFixed(1));
+      state.hookEnd = Number(Math.min(dur, state.hookStart + 3).toFixed(1));
+      state.hookEnabled = true;
+
+      document.getElementById('hookRangeLabel').textContent = `Hook: ${fmt(state.hookStart)} – ${fmt(state.hookEnd)} (3s Best)`;
+      document.getElementById('hookScanStatus').textContent = `Best @ ${fmt(state.hookStart)}`;
+
+      // Auto-detect dark/night video
+      if (avgLum < 68) {
+        applyNightMode(true);
+        if (!silent) showToast(`🌙 Dark video detected! Hook ${fmt(state.hookStart)}–${fmt(state.hookEnd)} + Night Boost ON`);
+      } else if (!silent) {
+        showToast(`🎯 Best 3s Hook found at ${fmt(state.hookStart)}!`);
+      }
+
+      await seekTo(origTime || state.hookStart);
+      if (wasPlaying) video.play().catch(() => {});
+    }
+
+    function seekTo(sec) {
+      return new Promise(resolve => {
+        if (Math.abs(video.currentTime - sec) < 0.08) return resolve();
+        const onSeeked = () => { video.removeEventListener('seeked', onSeeked); resolve(); };
+        video.addEventListener('seeked', onSeeked);
+        video.currentTime = sec;
+        setTimeout(resolve, 350);
+      });
+    }
+
     // Play / Pause
     playBtn.addEventListener('click', async () => {
       if (!state.clips.length) return showToast('Upload a video first!');
@@ -773,12 +896,7 @@
       }
       applyAudioRouting();
       if (video.paused) {
-        try {
-          await video.play();
-          playBtn.textContent = '❚❚';
-        } catch (err) {
-          showToast('Tap play again to start video');
-        }
+        try { await video.play(); playBtn.textContent = '❚❚'; } catch (_) { showToast('Tap play again'); }
       } else {
         video.pause();
         playBtn.textContent = '▶';
@@ -797,7 +915,7 @@
     video.addEventListener('timeupdate', () => {
       if (!video.duration || !isFinite(video.duration)) return;
       const maxTime = video.duration * (1 - state.trimPercent / 100);
-      if (video.currentTime > maxTime && !video.paused && state.trimPercent > 0) {
+      if (video.currentTime > maxTime && !video.paused && state.trimPercent > 0 && !state.isExporting) {
         if (state.currentClipIndex < state.clips.length - 1) {
           loadClip(state.currentClipIndex + 1);
           video.play().catch(() => {});
@@ -821,13 +939,8 @@
       return `${m}:${sec}`;
     }
 
-    // AI Controls (work even before video plays)
-    document.getElementById('btnHook').addEventListener('click', () => {
-      state.hookEnabled = !state.hookEnabled;
-      document.getElementById('btnHook').classList.toggle('active', state.hookEnabled);
-      document.getElementById('hookStatus').textContent = state.hookEnabled ? 'ON — Viral 3s Punch' : 'OFF — Tap to Enable';
-      showToast(state.hookEnabled ? '3-Second Hook Enabled!' : 'Hook Disabled');
-    });
+    // AI & Night Controls
+    document.getElementById('btnFindHook').addEventListener('click', () => analyzeBestHook(false));
 
     document.getElementById('btnStabilize').addEventListener('click', () => {
       state.stabilize = !state.stabilize;
@@ -838,28 +951,39 @@
 
     document.getElementById('btnAutoColor').addEventListener('click', runAutoColor);
 
-    document.getElementById('btnAutoEdit').addEventListener('click', () => {
+    document.getElementById('btnAutoEdit').addEventListener('click', async () => {
+      if (state.clips.length) await analyzeBestHook(true);
       state.hookEnabled = true;
       state.stabilize = true;
       state.voiceBalance = true;
-      state.trimPercent = 12;
-      document.getElementById('hookStatus').textContent = 'ON — Viral 3s Punch';
-      document.getElementById('btnHook').classList.add('active');
+      state.trimPercent = 15;
       document.getElementById('stabStatus').textContent = 'ON — Smooth Lock';
       document.getElementById('btnStabilize').classList.add('active');
       document.getElementById('vbStatus').textContent = 'ON — Normalized';
       document.getElementById('btnVoiceBalance').classList.add('active');
-      document.getElementById('trimSlider').value = 12;
-      document.getElementById('trimVal').textContent = '12%';
+      document.getElementById('trimSlider').value = 15;
+      document.getElementById('trimVal').textContent = '15%';
       runAutoColor();
       applyAudioRouting();
-      showToast('✨ Full AI Auto Edit Applied!');
+      showToast('✨ Full AI Auto Edit + Smart Hook Ready!');
     });
 
     document.getElementById('trimSlider').addEventListener('input', (e) => {
       state.trimPercent = Number(e.target.value);
       document.getElementById('trimVal').textContent = e.target.value + '%';
     });
+
+    function applyNightMode(silent = false) {
+      state.filter = 'night';
+      state.shadowLift = 55;
+      state.denoise = 45;
+      state.brightness = 122;
+      state.contrast = 116;
+      state.saturation = 112;
+      syncSliders();
+      document.querySelectorAll('#filterGrid .card-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'night'));
+      if (!silent) showToast('🌙 Night & Dark Video Boost Applied!');
+    }
 
     function runAutoColor() {
       let chosen = 'cinematic';
@@ -870,26 +994,34 @@
           const tctx = tmp.getContext('2d');
           tctx.drawImage(video, 0, 0, 32, 32);
           const data = tctx.getImageData(0, 0, 32, 32).data;
-          let r = 0, g = 0, b = 0, n = data.length / 4;
-          for (let i = 0; i < data.length; i += 4) { r += data[i]; g += data[i+1]; b += data[i+2]; }
-          r /= n; g /= n; b /= n;
+          let r = 0, g = 0, b = 0, lum = 0, n = data.length / 4;
+          for (let i = 0; i < data.length; i += 4) {
+            r += data[i]; g += data[i+1]; b += data[i+2];
+            lum += 0.299 * data[i] + 0.587 * data[i+1] + 0.114 * data[i+2];
+          }
+          r /= n; g /= n; b /= n; lum /= n;
+          if (lum < 68) return applyNightMode(false);
           if (g > r + 10 && g > b + 10) chosen = 'green';
           else if (b > r + 12) chosen = 'cool';
           else if (r > b + 20) chosen = 'warm';
           else chosen = 'vivid';
-        } catch (_) { chosen = 'cinematic'; }
+        } catch (_) {}
       }
       state.filter = chosen;
       state.brightness = 108;
       state.contrast = 112;
       state.saturation = 118;
-      syncColorSliders();
+      syncSliders();
       document.getElementById('colorDetectStatus').textContent = 'Applied: ' + chosen.toUpperCase();
       document.querySelectorAll('#filterGrid .card-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === chosen));
       showToast('Auto Color: ' + chosen.toUpperCase());
     }
 
-    function syncColorSliders() {
+    function syncSliders() {
+      document.getElementById('shadowSlider').value = state.shadowLift;
+      document.getElementById('shadowVal').textContent = state.shadowLift + '%';
+      document.getElementById('denoiseSlider').value = state.denoise;
+      document.getElementById('denoiseVal').textContent = state.denoise + '%';
       document.getElementById('brightSlider').value = state.brightness;
       document.getElementById('brightVal').textContent = state.brightness + '%';
       document.getElementById('contrastSlider').value = state.contrast;
@@ -903,22 +1035,30 @@
         document.querySelectorAll('#filterGrid .card-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         state.filter = btn.dataset.filter;
-        showToast('Filter: ' + btn.textContent);
+        if (state.filter === 'night' || state.filter === 'darkpro') {
+          state.shadowLift = Math.max(state.shadowLift, 50);
+          state.denoise = Math.max(state.denoise, 40);
+          syncSliders();
+        }
+        showToast('Filter: ' + btn.textContent.trim());
       });
     });
 
-    ['brightSlider', 'contrastSlider', 'satSlider'].forEach(id => {
+    ['shadowSlider', 'denoiseSlider', 'brightSlider', 'contrastSlider', 'satSlider'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => {
+        state.shadowLift = Number(document.getElementById('shadowSlider').value);
+        state.denoise = Number(document.getElementById('denoiseSlider').value);
         state.brightness = Number(document.getElementById('brightSlider').value);
         state.contrast = Number(document.getElementById('contrastSlider').value);
         state.saturation = Number(document.getElementById('satSlider').value);
-        syncColorSliders();
+        syncSliders();
       });
     });
 
+    document.getElementById('btnAutoNight').addEventListener('click', () => applyNightMode(false));
     document.getElementById('btnAutoBright').addEventListener('click', () => {
       state.brightness = 115;
-      syncColorSliders();
+      syncSliders();
       showToast('☀ Auto Brightness Set');
     });
 
@@ -931,16 +1071,11 @@
       document.getElementById('btnCapToggle').textContent = 'Captions: ON';
       showToast('Bangla + EN Captions Ready');
     });
-
     document.getElementById('btnCapToggle').addEventListener('click', () => {
       state.captionsOn = !state.captionsOn;
       document.getElementById('btnCapToggle').textContent = state.captionsOn ? 'Captions: ON' : 'Captions: OFF';
     });
-
-    document.getElementById('capText').addEventListener('input', (e) => {
-      state.captionText = e.target.value;
-    });
-
+    document.getElementById('capText').addEventListener('input', (e) => { state.captionText = e.target.value; });
     document.querySelectorAll('[data-capstyle]').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('[data-capstyle]').forEach(b => b.classList.remove('active'));
@@ -955,14 +1090,12 @@
       document.getElementById('volVal').textContent = state.volume + '%';
       applyAudioRouting();
     });
-
     document.getElementById('btnMute').addEventListener('click', () => {
       state.muted = !state.muted;
       document.getElementById('btnMute').classList.toggle('active', state.muted);
       document.getElementById('muteStatus').textContent = state.muted ? 'MUTED' : 'Sound Active';
       applyAudioRouting();
     });
-
     document.getElementById('btnVoiceBalance').addEventListener('click', () => {
       state.voiceBalance = !state.voiceBalance;
       document.getElementById('btnVoiceBalance').classList.toggle('active', state.voiceBalance);
@@ -979,14 +1112,14 @@
       ctx.fillRect(0, 0, cw, ch);
 
       if (video.readyState >= 2 && video.videoWidth > 0) {
-        const filterStr = `${filterPresets[state.filter] || ''} brightness(${state.brightness}%) contrast(${state.contrast}%) saturate(${state.saturation}%)`.trim();
+        const blurPx = (state.denoise / 100) * 1.1;
+        const filterStr = `${filterPresets[state.filter] || ''} brightness(${state.brightness}%) contrast(${state.contrast}%) saturate(${state.saturation}%) ${blurPx > 0 ? `blur(${blurPx.toFixed(2)}px)` : ''}`.trim();
         ctx.save();
         ctx.filter = filterStr || 'none';
 
         let zoom = state.stabilize ? 1.07 : 1.0;
-        if (state.hookEnabled && video.currentTime < 3.0) {
-          zoom += 0.08 * (1 - video.currentTime / 3.0);
-        }
+        const inHook = state.hookEnabled && video.currentTime >= state.hookStart && video.currentTime <= state.hookEnd;
+        if (inHook) zoom += 0.07;
 
         const scale = Math.max(cw / video.videoWidth, ch / video.videoHeight) * zoom;
         const dw = video.videoWidth * scale;
@@ -994,17 +1127,28 @@
         ctx.drawImage(video, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
         ctx.restore();
 
-        if (state.hookEnabled && video.currentTime < 3.0) {
-          const bh = ch * 0.075;
-          ctx.fillStyle = 'rgba(0,0,0,0.68)';
-          ctx.fillRect(0, ch * 0.12, cw, bh);
-          ctx.fillStyle = '#00e5c3';
-          ctx.font = `900 ${Math.round(cw * 0.048)}px sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('🔥 WAIT FOR THIS! (3s HOOK)', cw / 2, ch * 0.12 + bh / 2);
+        // Shadow lift overlay for dark/night videos
+        if (state.shadowLift > 0) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.fillStyle = `rgba(255, 244, 224, ${(state.shadowLift / 100) * 0.24})`;
+          ctx.fillRect(0, 0, cw, ch);
+          ctx.restore();
         }
 
+        // 3s Hook badge
+        if (inHook) {
+          const bh = ch * 0.072;
+          ctx.fillStyle = 'rgba(0,0,0,0.72)';
+          ctx.fillRect(0, ch * 0.12, cw, bh);
+          ctx.fillStyle = '#00e5c3';
+          ctx.font = `900 ${Math.round(cw * 0.045)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🔥 BEST 3s HOOK', cw / 2, ch * 0.12 + bh / 2);
+        }
+
+        // Captions
         if (state.captionsOn && state.captionText.trim()) {
           const words = state.captionText.trim().split(/\s+/);
           const wordsPerChunk = 4;
@@ -1020,7 +1164,7 @@
           const y = ch * 0.82;
           const tw = Math.min(cw * 0.92, ctx.measureText(lineText).width + cw * 0.08);
 
-          ctx.fillStyle = 'rgba(0,0,0,0.62)';
+          ctx.fillStyle = 'rgba(0,0,0,0.64)';
           ctx.fillRect((cw - tw) / 2, y - fontSize * 0.9, tw, fontSize * 1.8);
 
           const activeColor = state.captionStyle === 'viral' ? '#ffe600' : (state.captionStyle === 'neon' ? '#00e5c3' : '#ffffff');
@@ -1037,12 +1181,45 @@
       requestAnimationFrame(drawFrame);
     }
 
-    // Export
+    // Export (Main Video OR 3s Hook)
     const exportModal = document.getElementById('exportModal');
-    document.getElementById('btnOpenExport').addEventListener('click', () => {
+    function openExport(mode) {
       if (!state.clips.length) return showToast('Upload a video first!');
+      state.exportMode = mode;
+      document.getElementById('exportModalTitle').textContent = mode === 'hook' ? 'Download 3s Hook Video' : 'Export Main Video';
       exportModal.classList.add('open');
+    }
+
+    document.getElementById('btnOpenExport').addEventListener('click', () => openExport('main'));
+    document.getElementById('btnDownloadHook').addEventListener('click', async () => {
+      if (!state.clips.length) return showToast('Upload a video first!');
+      if (state.hookEnd === 3 && state.hookStart === 0 && video.duration >= 5) {
+        await analyzeBestHook(true);
+      }
+      openExport('hook');
     });
+
+    function prepareMainAutoEdit() {
+      state.trimPercent = Math.max(state.trimPercent, 15);
+      state.stabilize = true;
+      state.voiceBalance = true;
+      runAutoColor();
+      document.getElementById('trimSlider').value = state.trimPercent;
+      document.getElementById('trimVal').textContent = state.trimPercent + '%';
+      document.getElementById('stabStatus').textContent = 'ON — Smooth Lock';
+      document.getElementById('btnStabilize').classList.add('active');
+      document.getElementById('vbStatus').textContent = 'ON — Normalized';
+      document.getElementById('btnVoiceBalance').classList.add('active');
+      applyAudioRouting();
+      showToast('✂ Main video auto-cut & professionally edited!');
+    }
+
+    document.getElementById('btnEditMainNow').addEventListener('click', prepareMainAutoEdit);
+    document.getElementById('btnEditMainAfterHook').addEventListener('click', () => {
+      prepareMainAutoEdit();
+      openExport('main');
+    });
+
     document.getElementById('cancelExportBtn').addEventListener('click', () => exportModal.classList.remove('open'));
     exportModal.addEventListener('click', (e) => { if (e.target === exportModal) exportModal.classList.remove('open'); });
 
@@ -1057,11 +1234,18 @@
       document.getElementById('res720').classList.remove('active');
     });
 
-    document.getElementById('startExportBtn').addEventListener('click', () => {
+    document.getElementById('startExportBtn').addEventListener('click', async () => {
       if (state.isExporting || typeof MediaRecorder === 'undefined') {
         return showToast('Export not supported in this browser');
       }
+      initAudio();
+      applyAudioRouting();
       setCanvasSize(true);
+
+      const isHook = state.exportMode === 'hook';
+      const startSec = isHook ? state.hookStart : 0;
+      const endSec = isHook ? Math.min(video.duration || 3, state.hookEnd) : (video.duration || 0) * (1 - state.trimPercent / 100);
+
       const btn = document.getElementById('startExportBtn');
       const bar = document.getElementById('exportProgress');
       const fill = document.getElementById('exportProgressFill');
@@ -1084,33 +1268,44 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `AutoCutAI_${state.platform}_${state.exportRes}.webm`;
+        a.download = isHook
+          ? `AutoCutAI_3sHook_${state.platform}.webm`
+          : `AutoCutAI_MainEdited_${state.platform}_${state.exportRes}.webm`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 4000);
+
         btn.disabled = false;
         btn.textContent = 'Start Export';
         bar.style.display = 'none';
         setCanvasSize(false);
         state.isExporting = false;
         exportModal.classList.remove('open');
-        showToast('✅ Video Exported!');
+
+        if (isHook) {
+          state.hookDownloaded = true;
+          prepareMainAutoEdit();
+          document.getElementById('workflowBanner').classList.add('show');
+          document.getElementById('workflowText').textContent = '✅ 3s Hook downloaded! Main video auto-trimmed & edited.';
+        } else {
+          showToast('✅ Main Edited Video Exported!');
+        }
       };
 
       state.isExporting = true;
-      video.currentTime = 0;
+      await seekTo(startSec);
       recorder.start();
       video.play().catch(() => {});
 
+      const span = Math.max(0.5, endSec - startSec);
       const timer = setInterval(() => {
-        if (!video.duration) return;
-        const pct = Math.min(100, (video.currentTime / video.duration) * 100);
-        fill.style.width = pct + '%';
-        if (video.ended || pct >= 99.5) {
+        const pct = Math.min(100, ((video.currentTime - startSec) / span) * 100);
+        fill.style.width = Math.max(5, pct) + '%';
+        if (video.ended || video.currentTime >= endSec - 0.05) {
           clearInterval(timer);
           video.pause();
           recorder.stop();
         }
-      }, 200);
+      }, 150);
     });
 
     setCanvasSize();
