@@ -8,43 +8,23 @@
   <style>
     .top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .hook-link {
-      font-size: 12px;
-      padding: 6px 11px;
-      border-radius: 999px;
-      background: rgba(99, 102, 241, 0.2);
-      color: #c7d2fe;
-      border: 1px solid rgba(99, 102, 241, 0.45);
-      text-decoration: none;
-      font-weight: 700;
+      font-size: 12px; padding: 6px 11px; border-radius: 999px;
+      background: rgba(99, 102, 241, 0.2); color: #c7d2fe;
+      border: 1px solid rgba(99, 102, 241, 0.45); text-decoration: none; font-weight: 700;
     }
     .hook-box-inline {
-      margin: 10px 0 12px;
-      padding: 12px;
-      border-radius: 12px;
-      background: #0d1324;
-      border: 1px solid #1e293b;
+      margin: 10px 0 12px; padding: 12px; border-radius: 12px;
+      background: #0d1324; border: 1px solid #1e293b;
     }
     .hook-box-inline label {
-      display: block;
-      font-size: 13px;
-      color: #cbd5e1;
-      margin-bottom: 6px;
-      font-weight: 600;
+      display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 6px; font-weight: 600;
     }
     .hook-box-inline input {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid #334155;
-      background: #12182b;
-      color: #f8fafc;
-      font-size: 14px;
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid #334155; background: #12182b; color: #f8fafc; font-size: 14px;
     }
-    .hook-hint {
-      margin-top: 6px;
-      font-size: 12px;
-      color: #93c5fd;
-    }
+    .hook-hint { margin-top: 6px; font-size: 12px; color: #93c5fd; }
+    .download-link-btn { text-decoration: none; }
   </style>
 </head>
 <body>
@@ -65,12 +45,12 @@
         <div><span class="step">01</span>আপনার ক্লিপ যোগ করুন</div>
         <div id="clipCount">0টি ক্লিপ</div>
       </div>
-      <label class="dropzone" for="clipInput">
+      <label id="dropzone" class="dropzone" for="videoInput">
         <div style="font-size:22px;margin-bottom:6px;">+</div>
         <div style="font-weight:700;">ভিডিও নির্বাচন করুন</div>
         <div style="font-size:12px;color:#94a3b8;margin-top:4px;">এক বা একাধিক MP4, MOV, WebM</div>
       </label>
-      <input id="clipInput" type="file" accept="video/*" multiple hidden />
+      <input id="videoInput" type="file" accept="video/*" multiple hidden />
       <div id="clipList" class="clip-list"></div>
     </section>
 
@@ -81,33 +61,23 @@
 
       <div class="grid2">
         <div>
-          <label class="lbl" for="ratioSelect">ভিডিও ফরম্যাট</label>
-          <select id="ratioSelect">
+          <label class="lbl" for="ratio">ভিডিও ফরম্যাট</label>
+          <select id="ratio">
             <option value="9:16" selected>9:16 — Reels / TikTok / Shorts</option>
             <option value="16:9">16:9 — YouTube / Landscape</option>
+            <option value="1:1">1:1 — Square</option>
+            <option value="original">Original</option>
           </select>
         </div>
         <div>
-          <label class="lbl" for="qualitySelect">ভিডিও কোয়ালিটি</label>
-          <select id="qualitySelect">
-            <option value="low">কম (360p — দ্রুত)</option>
-            <option value="medium" selected>ভালো মান (540p — প্রস্তাবিত)</option>
-            <option value="high">উচ্চ (720p — স্মুথ)</option>
+          <label class="lbl" for="quality">ভিডিও কোয়ালিটি (CRF)</label>
+          <select id="quality">
+            <option value="28">কম (দ্রুত)</option>
+            <option value="23" selected>ভালো মান (প্রস্তাবিত)</option>
+            <option value="19">উচ্চ মান</option>
           </select>
         </div>
       </div>
-
-      <label class="lbl" for="filterSelect">ন্যাচারাল ফিল্টার</label>
-      <select id="filterSelect">
-        <option value="auto" selected>Auto Smart AI (ভিডিও বুঝে অটো সিলেক্ট)</option>
-        <option value="emerald_sky">Emerald Leaf & Sky</option>
-        <option value="morning_mist">Morning Mist</option>
-        <option value="golden_hour">Golden Hour</option>
-        <option value="crystal_day">Crystal Daylight</option>
-        <option value="forest_film">Forest Film</option>
-        <option value="velvet_night">Velvet Night</option>
-      </select>
-      <div id="aiFilterInfo" class="ai-badge">অটো ফিল্টার: ভিডিও যুক্ত করলে সিন বিশ্লেষণ করে সেরা ফিল্টার দেখাবে।</div>
 
       <div class="hook-box-inline">
         <label for="hook3sInput">৩ সেকেন্ডের হুক (Hook Studio থেকে অটো আসবে)</label>
@@ -115,51 +85,8 @@
         <div id="hookSyncStatus" class="hook-hint">Hook Studio থেকে হুক পাঠালে এখানে অটো বসে যাবে।</div>
       </div>
 
-      <div class="motion-box">
-        <label class="check-row">
-          <input id="freezeEndCheck" type="checkbox" checked />
-          <span>ক্লিপ শেষ হলে শেষ ফ্রেম ধরে রাখুন (কালো/ঝাঁকুনি বন্ধ)</span>
-        </label>
-        <label class="check-row">
-          <input id="steadyCropCheck" type="checkbox" checked />
-          <span>হালকা Steady Crop (কিনারার কাঁপুনি কমাতে ৫% জুম লক)</span>
-        </label>
-        <div>
-          <div class="vol-head">
-            <span>ক্লিপের শেষে Freeze Hold সময়: <span id="holdSecLabel">1.0s</span></span>
-          </div>
-          <div class="vol-controls">
-            <input id="holdSecSlider" type="range" min="0" max="3" step="0.5" value="1" />
-          </div>
-        </div>
-      </div>
-
-      <label class="lbl" for="captionInput">সব ক্লিপের জন্য ক্যাপশন / টাইটেল (ঐচ্ছিক)</label>
-      <input id="captionInput" type="text" placeholder="যেমন: আমার সোনার বাংলা" />
-
-      <label class="lbl" for="bgmInput">ব্যাকগ্রাউন্ড মিউজিক (ঐচ্ছিক)</label>
-      <input id="bgmInput" type="file" accept="audio/*" />
-
-      <div class="audio-box">
-        <div>
-          <div class="vol-head">
-            <span>অরিজিনাল ভিডিও ভলিউম: <span id="videoVolLabel">100%</span></span>
-            <button id="muteVideoBtn" class="mute-btn" type="button">Mute</button>
-          </div>
-          <div class="vol-controls">
-            <input id="videoVolSlider" type="range" min="0" max="150" value="100" />
-          </div>
-        </div>
-        <div>
-          <div class="vol-head">
-            <span>ব্যাকগ্রাউন্ড মিউজিক ভলিউম: <span id="musicVolLabel">60%</span></span>
-            <button id="muteMusicBtn" class="mute-btn" type="button">Mute</button>
-          </div>
-          <div class="vol-controls">
-            <input id="musicVolSlider" type="range" min="0" max="150" value="60" />
-          </div>
-        </div>
-      </div>
+      <label class="lbl" for="musicInput">ব্যাকগ্রাউন্ড মিউজিক (ঐচ্ছিক)</label>
+      <input id="musicInput" type="file" accept="audio/*" />
     </section>
 
     <section class="card">
@@ -168,36 +95,63 @@
       </div>
       <div class="preview-box">
         <video id="previewVideo" controls playsinline></video>
+        <div id="previewEmpty" class="preview-empty">
+          <span>▶</span>
+          <b>কোনো ভিডিও নির্বাচন করা হয়নি</b>
+          <small>উপরে ক্লিপ যোগ করলে প্রিভিউ দেখাবে</small>
+        </div>
       </div>
       <div class="preview-meta">
         <span id="previewName">কোনো ভিডিও নির্বাচন করা হয়নি</span>
         <span id="totalDuration">মোট সময়: 00:00</span>
       </div>
 
-      <button id="buildBtn" class="btn btn-build" type="button">✦ ভিডিও তৈরি করুন</button>
-      <button id="downloadBtn" class="btn btn-dl" type="button" disabled>ভিডিও ডাউনলোড করুন</button>
-      <div id="statusText" class="status">প্রস্তুত।</div>
+      <div id="progressWrap" class="progress-wrap" hidden>
+        <div class="progress-top">
+          <strong id="progressLabel">প্রস্তুত হচ্ছে...</strong>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressBar"></div>
+        </div>
+        <p>ভিডিও রেন্ডার চলাকালীন ট্যাব বন্ধ করবেন না।</p>
+      </div>
+
+      <button id="exportBtn" class="btn btn-build" type="button" disabled>✦ ভিডিও তৈরি করুন</button>
+      <a id="downloadBtn" class="btn btn-dl download-link-btn" hidden>ভিডিও ডাউনলোড করুন</a>
+      <div id="status" class="status">প্রস্তুত।</div>
     </section>
   </div>
 
-  <script src="app.js"></script>
   <script>
     (function () {
       const HOOK_KEY = "cutline_active_hook_3s";
       const input = document.getElementById("hook3sInput");
       const status = document.getElementById("hookSyncStatus");
+
       function loadHook() {
-        const val = (localStorage.getItem(HOOK_KEY) || "").trim();
-        if (val && input) {
-          input.value = val;
-          if (status) status.textContent = "Hook Studio থেকে হুক লোড হয়েছে।";
-        }
+        try {
+          const val = (localStorage.getItem(HOOK_KEY) || "").trim();
+          if (val && input) {
+            input.value = val;
+            if (status) status.textContent = "Hook Studio থেকে হুক লোড হয়েছে।";
+          }
+        } catch {}
       }
-      loadHook();
+
+      if (input) {
+        input.addEventListener("input", () => {
+          try { localStorage.setItem(HOOK_KEY, input.value.trim()); } catch {}
+        });
+      }
+
       window.addEventListener("storage", (e) => {
         if (e.key === HOOK_KEY) loadHook();
       });
+
+      loadHook();
     })();
   </script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
