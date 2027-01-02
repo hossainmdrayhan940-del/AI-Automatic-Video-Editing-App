@@ -202,3 +202,5 @@ jobs:
         with:
           name: AutoCut-AI-debug-apk
           path: android-app/app/build/outputs/apk/debug/app-debug.apk
+set -o pipefail
+./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/gradle.log | grep -E "FAILURE:|Caused by:|error:|e: |Execution failed" -A 3 -B 1
