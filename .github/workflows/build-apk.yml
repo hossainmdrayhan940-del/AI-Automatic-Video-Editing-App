@@ -20,8 +20,8 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android Licenses
+        run: yes | sdkmanager --licenses || true
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -110,75 +110,3 @@ jobs:
 
           cat << 'EOF' > android-app/app/src/main/java/com/autocut/ai/MainActivity.java
           package com.autocut.ai;
-
-          import android.net.Uri;
-          import android.os.Bundle;
-          import android.webkit.ValueCallback;
-          import android.webkit.WebChromeClient;
-          import android.webkit.WebSettings;
-          import android.webkit.WebView;
-          import android.webkit.WebViewClient;
-          import androidx.activity.result.ActivityResultLauncher;
-          import androidx.activity.result.contract.ActivityResultContracts;
-          import androidx.appcompat.app.AppCompatActivity;
-
-          public class MainActivity extends AppCompatActivity {
-            private WebView webView;
-            private ValueCallback<Uri[]> filePathCallback;
-
-            private final ActivityResultLauncher<String[]> filePicker =
-              registerForActivityResult(new ActivityResultContracts.OpenMultipleDocuments(), uris -> {
-                if (filePathCallback != null) {
-                  filePathCallback.onReceiveValue(uris != null ? uris.toArray(new Uri[0]) : null);
-                  filePathCallback = null;
-                }
-              });
-
-            @Override
-            protected void onCreate(Bundle savedInstanceState) {
-              super.onCreate(savedInstanceState);
-              webView = new WebView(this);
-              setContentView(webView);
-
-              WebSettings settings = webView.getSettings();
-              settings.setJavaScriptEnabled(true);
-              settings.setDomStorageEnabled(true);
-              settings.setMediaPlaybackRequiresUserGesture(false);
-              settings.setAllowFileAccess(true);
-
-              webView.setWebViewClient(new WebViewClient());
-              webView.setWebChromeClient(new WebChromeClient() {
-                @Override
-                public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
-                  filePathCallback = callback;
-                  filePicker.launch(new String[]{"video/*"});
-                  return true;
-                }
-              });
-
-              webView.loadUrl("https://hossainmdrayhan940-del.github.io/AI-Automatic-Video-Editing-App/");
-            }
-
-            @Override
-            public void onBackPressed() {
-              if (webView != null && webView.canGoBack()) {
-                webView.goBack();
-              } else {
-                super.onBackPressed();
-              }
-            }
-          }
-          EOF
-
-      - name: Build Debug APK
-        run: |
-          set -e
-          cd android-app
-          gradle wrapper --gradle-version 8.7 --no-daemon
-          ./gradlew assembleDebug --no-daemon
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: AutoCut-AI-debug-apk
-          path: android-app/app/build/outputs/apk/debug/app-debug.apk
